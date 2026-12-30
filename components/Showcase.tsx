@@ -18,6 +18,8 @@ class Guard extends Component<{ children: ReactNode }, { bad: boolean }> {
   }
 }
 
+const Cross = () => <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M4 4l12 12M16 4L4 16" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" /></svg>
+
 function Bubble() {
   const { action, line, run } = useStore()
   const L = lines[action]
@@ -47,6 +49,22 @@ function useBugs(demo?: boolean) {
   return { squashed, total }
 }
 
+/** The picture in a panel, and the same picture full size when it is pressed. */
+function Picture({ image }: { image: NonNullable<Item['image']> }) {
+  const big = useRef<HTMLDialogElement>(null)
+  return (
+    <>
+      <button className="picture" onClick={() => big.current?.showModal()} aria-label="Open the picture full size">
+        <img {...image} />
+      </button>
+      <dialog ref={big} className="zoom" aria-label="Picture, full size" onClick={(e) => { if (e.target === e.currentTarget) big.current?.close() }}>
+        <div><img {...image} /></div>
+        <button className="close" onClick={() => big.current?.close()} aria-label="Close picture"><Cross /></button>
+      </dialog>
+    </>
+  )
+}
+
 function Panel({ item, demo, bugs }: { item: Item; demo?: boolean; bugs: { squashed: number; total: number | null } }) {
   const select = useStore((s) => s.select)
   const title = useRef<HTMLHeadingElement>(null)
@@ -55,11 +73,12 @@ function Panel({ item, demo, bugs }: { item: Item; demo?: boolean; bugs: { squas
   const i = items.findIndex((x) => x.id === item.id)
   const next = items[(i + 1) % items.length]
   return (
-    <aside className="panel" ref={box} aria-labelledby="panel-title">
+    <aside className={`panel ${item.image ? 'wide' : ''}`} ref={box} aria-labelledby="panel-title">
       <button className="close" onClick={() => select(null)} aria-label="Close">
-        <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M4 4l12 12M16 4L4 16" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" /></svg>
+        <Cross />
       </button>
       <h2 id="panel-title" ref={title} tabIndex={-1}>{item.title}</h2>
+      {item.image && <Picture image={item.image} />}
       <p className="lead">{item.lead}</p>
       {item.list && <dl className="facts">{item.list.map((l) => <div key={l.term}><dt>{l.term}</dt><dd>{l.text}</dd></div>)}</dl>}
       {item.kind === 'jobs' && (
@@ -100,7 +119,7 @@ export function Showcase({ demo }: { demo?: boolean }) {
     const f = () => setStill(m.matches)
     f(); setMounted(true)
     m.addEventListener('change', f)
-    const esc = (e: KeyboardEvent) => e.key === 'Escape' && useStore.getState().selected && select(null)
+    const esc = (e: KeyboardEvent) => e.key === 'Escape' && !document.querySelector('dialog[open]') && useStore.getState().selected && select(null)
     addEventListener('keydown', esc)
     return () => { m.removeEventListener('change', f); removeEventListener('keydown', esc) }
   }, [select])

@@ -7,7 +7,7 @@ import { useStore } from '@/lib/store'
 import { calm, drawFace, Head, SKIN, type Face } from './head'
 import { actor, chair, HELD, PODIUM, route, seat, SIZE, type Layout, type Spot } from './items'
 import { Ball, Box, Cyl, damp, Lathe, Torus, Mat, Tube, type V3 } from './kit'
-import { Clipboard, Coffee, Laptop, Megaphone, OpenBook, Pencil, SprayCan, Umbrella } from './props'
+import { Clipboard, Coffee, Laptop, Megaphone, OpenBook, Pencil, Shield, SprayCan } from './props'
 
 const BLACK = '#29282d', CREAM = '#fff1c4', SHOE = '#f26a9c'
 const HIP = 0.6
@@ -15,7 +15,7 @@ const UPPER = 0.35, FORE = 0.33
 const SHOULDER = { l: new THREE.Vector3(0.27, 0.56, 0), r: new THREE.Vector3(-0.27, 0.56, 0) }
 const DOWN = new THREE.Vector3(0, -1, 0)
 
-type Prop = 'laptop' | 'spray' | 'megaphone' | 'clipboard' | 'umbrella' | 'book' | 'coffee' | 'steth'
+type Prop = 'laptop' | 'spray' | 'megaphone' | 'clipboard' | 'shield' | 'book' | 'coffee' | 'steth'
 type Pose = {
   l: V3; r: V3            // hand targets, in torso space (r = her right, screen left)
   head: V3                // pitch, yaw, roll
@@ -74,8 +74,12 @@ function pose(a: Action, t: number, line: number): Pose {
     case 'checklist':
       return { ...rest, l: [0.24, 0.16, 0.42], r: [-0.02 + S(t * 11) * 0.04, 0.34 - ((t * 0.12) % 0.2), 0.5], head: [0.2, 0.08, 0.05],
         face: { lookY: -0.9, mouth: t % 3.2 > 2.6 ? 'grin' : 'flat' }, prop: 'clipboard', at: [0.13, 0.27, 0.5], rot: [0.75, Math.PI - 0.25, 0] }
-    case 'umbrella':
-      return { ...rest, r: [-0.4, 0.5, 0.42], l: [0.55, 0.42 + S(t * 3) * 0.05, 0.34], head: [-0.06, 0.05, S(t * 1.8) * 0.06], hop: Math.abs(S(t * 3)) * 0.04, face: { mouth: 'grin', lookY: 0.4 }, prop: 'umbrella' }
+    case 'shield': {
+      // Braced behind the shield, nudged back a little by every hit.
+      const hit = Math.exp(-((t * 2.4) % 1) * 5)
+      return { ...rest, l: [0.16, 0.36, 0.44 - hit * 0.05], r: [-0.16, 0.36, 0.44 - hit * 0.05], head: [0.02, S(t * 1.6) * 0.08, S(t * 1.8) * 0.05], lean: [0.05 - hit * 0.07, 0, 0], drop: 0.04,
+        face: { mouth: 'grin', brow: -0.45, open: 0.92 }, prop: 'shield', at: [0, 0.3, 0.56 - hit * 0.05], rot: [-0.06, 0, S(t * 2) * 0.05] }
+    }
     case 'shout': {
       const k = 0.5 + 0.5 * S(t * 10)
       return { ...rest, r: [-0.2, 0.74, 0.56], l: [0.66, 0.72 + S(t * 10) * 0.05, 0.38], head: [-0.05, -0.12, 0], lean: [-0.04, -0.1, 0], hop: k * 0.035,
@@ -476,12 +480,11 @@ export function Character({ layout, still }: { layout: Layout; still: boolean })
       const mine = name === s.prop || (name === 'pencil' && s.prop === 'clipboard')
       o.visible = mine && s.propK > 0.03
       if (!mine) continue
-      o.scale.setScalar(s.propK * (name === 'umbrella' ? 1.35 : name === 'megaphone' ? 1.1 : name === 'laptop' ? 1.18 : 1))
+      o.scale.setScalar(s.propK * (name === 'shield' ? 0.9 : name === 'spray' ? 0.82 : name === 'megaphone' ? 1.1 : name === 'laptop' ? 1.18 : 1))
       if (name === 'pencil') { o.position.set(s.r.x + 0.02, s.r.y - 0.06, s.r.z + 0.05); o.rotation.set(-0.5, 0, 0.5) }
       else if (p.at && p.prop === s.prop) { o.position.set(...p.at); o.rotation.set(...p.rot!) }
-      else if (name === 'spray') { o.position.set(s.r.x, s.r.y - 0.28, s.r.z + 0.1); o.rotation.set(-0.25, -0.5, 0) }
+      else if (name === 'spray') { o.position.set(s.r.x, s.r.y - 0.23, s.r.z + 0.1); o.rotation.set(-0.25, -0.5, 0) }
       else if (name === 'megaphone') { o.position.set(s.r.x + 0.03, s.r.y + 0.06, s.r.z + 0.16); o.rotation.set(-0.12, -0.3, 0) }
-      else if (name === 'umbrella') { o.position.set(s.r.x, s.r.y, s.r.z + 0.04); o.rotation.set(-0.1, 0, -0.2) }
       else if (name === 'coffee') { o.position.set(s.r.x + 0.03, s.r.y - 0.08, s.r.z + 0.07); o.rotation.set(g.action === 'coffee' && s.r.y > 0.55 ? -0.35 : 0, 0, 0) }
     }
     if (hose.current) {
@@ -589,7 +592,7 @@ export function Character({ layout, still }: { layout: Layout; still: boolean })
           </group>
           <group ref={hold('clipboard')} visible={false}><Clipboard done={2} /></group>
           <group ref={hold('pencil')} visible={false}><Pencil /></group>
-          <group ref={hold('umbrella')} visible={false}><Umbrella lift={0.86} /></group>
+          <group ref={hold('shield')} visible={false}><Shield /></group>
           <group ref={hold('book')} visible={false}><OpenBook /></group>
           <group ref={hold('coffee')} visible={false}><Coffee /></group>
           <group ref={hold('steth')} visible={false}>

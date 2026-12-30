@@ -1,5 +1,6 @@
 'use client'
 // Objects that can sit on the platform or be held by the character.
+import { useMemo } from 'react'
 import * as THREE from 'three'
 import { Ball, Box, Cyl, Lathe, Mat, Tone, Torus, Tube, Txt, type Mix } from './kit'
 
@@ -106,17 +107,28 @@ export function Pencil() {
   )
 }
 
-/** Origin: grip on the handle. Opens upward. */
-export function Umbrella({ lift = 0 }: { lift?: number }) {
-  const rim: [number, number][] = [[0.001, 0.98], [0.16, 0.96], [0.34, 0.89], [0.5, 0.78], [0.62, 0.64], [0.7, 0.5]]
+/** Origin: middle of the shield. The painted side faces +z. */
+const shieldShape = (k: number) => {
+  const s = new THREE.Shape()
+  s.moveTo(0, 0.5 * k)
+  s.quadraticCurveTo(0.2 * k, 0.43 * k, 0.4 * k, 0.43 * k)
+  s.bezierCurveTo(0.44 * k, 0.02 * k, 0.3 * k, -0.34 * k, 0, -0.52 * k)
+  s.bezierCurveTo(-0.3 * k, -0.34 * k, -0.44 * k, 0.02 * k, -0.4 * k, 0.43 * k)
+  s.quadraticCurveTo(-0.2 * k, 0.43 * k, 0, 0.5 * k)
+  return s
+}
+const shieldGeo = (k: number, depth: number) =>
+  new THREE.ExtrudeGeometry(shieldShape(k), { depth, bevelEnabled: true, bevelSize: 0.022, bevelThickness: 0.022, bevelSegments: 5, curveSegments: 24 })
+export function Shield() {
+  const [rim, face] = useMemo(() => [shieldGeo(1, 0.05), shieldGeo(0.8, 0.03)], [])
   return (
     <group>
-      {Array.from({ length: 8 }, (_, i) => (
-        <Lathe key={i} position={[0, lift, 0]} pts={rim} seg={5} from={(i * Math.PI) / 4} len={Math.PI / 4} side={THREE.DoubleSide} c={i % 2 ? '#fff6d8' : '#2a7fb8'} />
-      ))}
-      <Cyl a={[0.014, 0.014, 1 + lift]} position={[0, 0.5 + lift / 2, 0]} c="#6d4425" />
-      <Ball s={0.03} position={[0, 1 + lift, 0]} c="#6d4425" />
-      <Tube rad={0.022} c="#6d4425" pts={[[0, 0.02, 0], [0, -0.1, 0], [0.03, -0.16, 0], [0.09, -0.16, 0], [0.11, -0.1, 0]]} />
+      <mesh geometry={rim} position={[0, 0, -0.04]} castShadow receiveShadow><Mat c="#fff1c4" r={0.5} /></mesh>
+      <mesh geometry={face} position={[0, 0, 0.022]} castShadow receiveShadow><Mat c="#2a7fb8" r={0.4} /></mesh>
+      {/* Tick: passed */}
+      <Box a={[0.09, 0.22, 0.05]} position={[-0.105, -0.03, 0.09]} rotation={[0, 0, 0.8]} c="#f26a9c" rad={0.03} />
+      <Box a={[0.09, 0.42, 0.05]} position={[0.07, 0.045, 0.09]} rotation={[0, 0, -0.62]} c="#f26a9c" rad={0.03} />
+      <Tube rad={0.022} c="#8a5a33" pts={[[0, 0.16, -0.05], [0, 0.1, -0.12], [0, -0.1, -0.12], [0, -0.16, -0.05]]} />
     </group>
   )
 }

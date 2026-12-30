@@ -6,7 +6,7 @@ import type { Action, ItemId } from '@/lib/content'
 import { useStore } from '@/lib/store'
 import { Cadillac } from './Cadillac'
 import { Ball, Box, Cyl, damp, Lathe, Tone, Torus, Tube, Txt, type Mix, type V3 } from './kit'
-import { Clipboard, Coffee, Laptop, Megaphone, SprayCan, Umbrella } from './props'
+import { Clipboard, Coffee, Laptop, Megaphone, Shield, SprayCan } from './props'
 
 export type Place = { p: V3; r?: number; s?: number }
 /** Where she stands to use an item: x, z and which way she turns. */
@@ -28,7 +28,7 @@ const deskSet = (desk: Place) => ({
   desk,
   books: onDesk(desk, -0.93, 0.08, 0.15, 0.7),
   laptop: onDesk(desk, SEAT.x, 0.13, 0, 1.32),
-  spray: onDesk(desk, 0.44, 0.2, 0, 0.8),
+  spray: onDesk(desk, 0.44, 0.2, 0, 0.62),
 })
 
 export const WIDE: Layout = {
@@ -38,13 +38,13 @@ export const WIDE: Layout = {
   bowl: { p: [-1.45, 0, 3.05] },
   checklist: { p: [1.75, 0, 2.65], r: -0.25 },
   server: { p: [2.75, 0, 0.1], r: -0.35 },
-  umbrella: { p: [4.2, 0, 0.95], r: -0.4 },
+  shield: { p: [2.75, 1.75, 0.1], r: -0.35 },
   cadillac: { p: [0, 0.5, -1.95], r: -0.2, s: 1.12 },
   podium: [0, 0.85],
   stand: {
     desk: [-1.25, 1.95, -0.12], laptop: [-1.25, 1.95, -0.05], books: [-1.25, 1.95, 0], spray: [-1.25, 1.95, 0],
     sign: [-3.1, 2, -0.05], megaphone: [-2, 2.3, 0.05], bowl: [-1.45, 1.75, 0], checklist: [0.6, 2.35, 0.05],
-    server: [1.4, 0.85, 1.3], umbrella: [2.9, 1.8, 0], cadillac: [0.55, -0.5, Math.PI / 2 - 0.2],
+    server: [1.4, 0.85, 1.3], shield: [1.35, 1.35, 0.1], cadillac: [0.55, -0.5, Math.PI / 2 - 0.2],
   },
 }
 export const TALL: Layout = {
@@ -54,13 +54,13 @@ export const TALL: Layout = {
   bowl: { p: [-0.75, 0, 2.55], s: 0.9 },
   checklist: { p: [1.15, 0, 2.4], r: -0.3, s: 0.9 },
   server: { p: [1.95, 0, -0.35], r: -0.35 },
-  umbrella: { p: [2.35, 0, 1.05], r: -0.4, s: 0.72 },
+  shield: { p: [1.95, 1.75, -0.35], r: -0.35 },
   cadillac: { p: [0, 0, -1.55], r: -0.2, s: 0.76 },
   podium: [0, 0.2],
   stand: {
     desk: [-0.75, 1.6, -0.1], laptop: [-0.75, 1.6, 0], books: [-0.75, 1.6, 0], spray: [-0.75, 1.6, 0],
     sign: [-0.35, 1.45, -0.1], megaphone: [-1, 1.7, 0.1], bowl: [-0.75, 1.4, 0], checklist: [0.2, 1.75, 0.05],
-    server: [0.75, 0.85, 1.35], umbrella: [1.2, 1.5, 0], cadillac: [0.4, -0.5, Math.PI / 2 - 0.2],
+    server: [0.75, 0.85, 1.35], shield: [0.6, 1.3, 0.1], cadillac: [0.4, -0.5, Math.PI / 2 - 0.2],
   },
 }
 
@@ -105,7 +105,7 @@ export function seat({ p, r = 0, s = 1 }: Place) {
 
 /** Which item leaves its place while she is holding it. */
 export const HELD: Partial<Record<Action, ItemId>> = {
-  work: 'laptop', spray: 'spray', shout: 'megaphone', checklist: 'checklist', umbrella: 'umbrella',
+  work: 'laptop', spray: 'spray', shout: 'megaphone', checklist: 'checklist', shield: 'shield',
 }
 
 function Pick({ id, place, children, hit }: { id: ItemId; place: Place; children: ReactNode; hit: { a: V3; p: V3 } }) {
@@ -449,9 +449,10 @@ export function Items({ layout: L, still }: { layout: Layout; still: boolean }) 
         <Box a={[0.05, 0.75, 0.04]} position={[0, 0.34, -0.26]} rotation={[0.35, 0, 0]} c="#8a5a33" />
       </Pick>
       <Pick id="server" place={L.server} hit={{ a: [1, 1.8, 0.9], p: [0, 0.9, 0] }}><Server /></Pick>
-      <Pick id="umbrella" place={L.umbrella} hit={{ a: [1.3, 1.5, 1.1], p: [0, 0.75, 0] }}>
-        <group position={[0, 0.34, 0]} rotation={[0.14, 0.4, -0.12]} scale={1.15}><Umbrella /></group>
-        <Lathe c="#ef6a4a" side={THREE.DoubleSide} pts={[[0.001, 0.02], [0.14, 0.02], [0.17, 0.42], [0.19, 0.42], [0.155, 0], [0.001, 0]]} />
+      {/* Lying back on top of the server, on a small rest */}
+      <Pick id="shield" place={L.shield} hit={{ a: [0.95, 0.8, 0.8], p: [0, 0.4, 0] }}>
+        <Box a={[0.4, 0.3, 0.24]} position={[0, 0.15, -0.16]} rotation={[-0.35, 0, 0]} c="#8a5a33" rad={0.03} />
+        <group position={[0, 0.39, 0.06]} rotation={[-0.75, 0, 0]}><Shield /></group>
       </Pick>
     </>
   )

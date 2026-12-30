@@ -1,11 +1,11 @@
 // Everything the site says lives here. Edit this file to change the words.
 export type ItemId =
   | 'laptop' | 'desk' | 'sign' | 'bowl' | 'spray'
-  | 'server' | 'checklist' | 'umbrella' | 'megaphone' | 'books' | 'cadillac'
+  | 'server' | 'checklist' | 'shield' | 'megaphone' | 'books' | 'cadillac'
 
 export type Action =
   | 'idle' | 'wave' | 'work' | 'coffee' | 'yawn' | 'angry' | 'bowl' | 'spray'
-  | 'steth' | 'checklist' | 'umbrella' | 'shout' | 'read' | 'pilates' | 'rage'
+  | 'steth' | 'checklist' | 'shield' | 'shout' | 'read' | 'pilates' | 'rage'
 
 export const me = {
   name: 'Thi Chau',
@@ -75,6 +75,8 @@ export type Item = {
   lead: string
   list?: { term: string; text: string }[]
   kind?: 'jobs' | 'contact' | 'bugs'
+  /** A picture at the top of the panel. Visitors can open it full size. */
+  image?: { src: string; width: number; height: number; alt: string }
 }
 
 export const items: Item[] = [
@@ -116,8 +118,12 @@ export const items: Item[] = [
     ],
   },
   {
-    id: 'umbrella', name: 'Umbrella', action: 'umbrella', title: 'Covered: insurance knowledge',
+    id: 'shield', name: 'Shield', action: 'shield', title: 'Covered: insurance knowledge',
     lead: 'Health claims are what I test today, so I check why the number on the claim is what it is.',
+    image: {
+      src: '/thank-you.webp', width: 1600, height: 855,
+      alt: 'Thank you card from the CoverGo team. Thi Chau, with CoverGo from 10 June 2024 to 19 November 2026. 257 feature tickets passed in 2026, 216 valid defects in 2026, and 5 skills left for the team: claim calculation, ex-gratia, benefit override, balance window and roving tasks. Shout-outs: “Generous with deep knowledge of benefits and the product tree, always ready to help.” “Stepped in at the last minute to verify everything for a demo.” “Laid the first brick of AI on one of our most complex features.”',
+    },
     list: [
       { term: 'Claims', text: 'Adjudication, pre-authorisation, claim calculation, member balance.' },
       { term: 'Benefits', text: 'Benefit mapping, limits and sub-limits, deductibles, co-payments.' },
@@ -175,7 +181,7 @@ export const lines: Record<Action, string[]> = {
   spray: ['Got you!', 'Won’t fix? I will.'],
   steth: ['Breathe in…', 'Hmm. Sounds like a 500.', 'Heartbeat: 200 OK.'],
   checklist: ['Happy path… check.', 'Empty, null, emoji… check.', 'February 29… check.'],
-  umbrella: ['Covered!', 'Deductible applied. Co-pay correct.'],
+  shield: ['Blocked!', 'Covered!', 'Deductible applied. Co-pay correct.'],
   shout: ['ANTI-TOXIC!', 'ANTI-STRESS!', 'ANTI-BUG!'],
   pilates: ['Inhale…', 'Exhale… and teaser!', 'Core on. Bugs off.'],
   // At the desk, behind the laptop. The first and last lines are calm, the rest are shouted.

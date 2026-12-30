@@ -148,26 +148,28 @@ function FlyingBug({ layout, still }: { layout: Layout; still: boolean }) {
   )
 }
 
-function Rain() {
+/** Little trouble-makers that fly at her shield and bounce off. */
+function Pellets() {
+  const N = 12
   const g = useRef<THREE.Group>(null)
   const t = useRef(0)
   useFrame((_, dt) => {
     if (!g.current) return
-    const on = useStore.getState().action === 'umbrella' && actor.arrived
-    t.current = on ? t.current + dt : 0
+    const on = useStore.getState().action === 'shield' && actor.arrived
+    t.current = on ? t.current + Math.min(dt, 0.05) : 0
     g.current.visible = t.current > 0.5
-    g.current.position.set(actor.x, 0, actor.z - 0.7)
+    g.current.position.set(actor.x, actor.y + 1.02 * actor.k, actor.z + 0.72 * actor.k)
     g.current.children.forEach((c, i) => {
-      const a = i * 2.4, r = 0.35 + ((i * 0.37) % 1) * 1.5
-      const q = (t.current * 0.75 + ((i * 0.61) % 1)) % 1
-      const x = Math.sin(a) * r - 0.35, z = 0.9 + Math.cos(a) * r
-      const covered = Math.hypot(x + 0.35, z - 1.1) < 1.1
-      c.position.set(x, 5.6 - q * (covered ? 1.4 : 5.5), z)
+      const a = i * 2.4, q = (t.current * 0.6 + i / N) % 1
+      const sx = Math.sin(a) * 0.24, sy = Math.cos(a) * 0.26 // where it lands on the shield
+      if (q < 0.5) { const f = 1 - q / 0.5; c.position.set(sx + Math.sin(a) * 2 * f, sy + (0.5 + Math.cos(a) * 0.9) * f, 2.6 * f) }
+      else { const f = (q - 0.5) / 0.5; c.position.set(sx + Math.sin(a) * 1.5 * f, sy + 1.3 * f - 2.6 * f * f, 1.3 * f) }
+      c.scale.setScalar(0.055 * Math.min(1, q * 8, (1 - q) * 5))
     })
   })
   return (
     <group ref={g} visible={false}>
-      {Array.from({ length: 34 }, (_, i) => <mesh key={i} scale={[0.018, 0.09, 0.018]}><sphereGeometry args={[1, 8, 8]} /><meshStandardMaterial color="#2a7fb8" roughness={0.2} /></mesh>)}
+      {Array.from({ length: N }, (_, i) => <mesh key={i}><icosahedronGeometry args={[1, 0]} /><meshStandardMaterial color={i % 2 ? '#d6338a' : '#3f88bd'} roughness={0.5} flatShading /></mesh>)}
     </group>
   )
 }
@@ -226,7 +228,7 @@ function Rig({ layout, tall, still }: { layout: Layout; tall: boolean; still: bo
     const cam = camera as THREE.PerspectiveCamera
     const { selected } = useStore.getState()
     const desktop = size.width >= 820
-    const panelW = selected && desktop ? Math.min(440, size.width * 0.42) + 24 : 0
+    const panelW = selected && desktop ? (selected === 'shield' ? Math.min(760, size.width * 0.56) : Math.min(440, size.width * 0.42)) + 24 : 0
     const panelH = selected && !desktop ? size.height * 0.5 : 144
     const w = size.width - panelW, h = size.height - panelH
     const tan = Math.tan(THREE.MathUtils.degToRad(cam.fov / 2))
@@ -293,7 +295,7 @@ function World({ still }: { still: boolean }) {
       <Items layout={layout} still={still} />
       <Character layout={layout} still={still} />
       <FlyingBug layout={layout} still={still} />
-      <Rain />
+      <Pellets />
       <Confetti />
     </>
   )

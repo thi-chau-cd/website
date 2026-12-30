@@ -17,6 +17,19 @@ test('every item opens its panel, and testing all of them approves the release',
   expect(errors).toEqual([])
 })
 
+test('the shield shows the thank-you picture, and it opens full size', async ({ page }) => {
+  await page.goto('/')
+  await page.locator('[data-id="shield"]').click()
+  const small = page.locator('.picture img')
+  await expect(small).toBeVisible()
+  expect(await small.evaluate(async (i: HTMLImageElement) => { await i.decode(); return i.naturalWidth })).toBe(1600)
+  await page.getByRole('button', { name: 'Open the picture full size' }).click()
+  await expect(page.locator('.zoom img')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page.locator('.zoom')).toBeHidden()
+  await expect(page.locator('.panel')).toBeVisible() // Escape closes the picture first, then the panel
+})
+
 test('contact form saves a message', async ({ page }) => {
   await page.goto('/')
   await page.locator('[data-id="sign"]').click()
