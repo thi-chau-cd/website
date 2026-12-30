@@ -127,7 +127,7 @@ function Hand({ s }: { s: number }) {
 function Leg({ s }: { s: number }) {
   return (
     <group>
-      {/* Bare leg, with black shorts under the dress */}
+      {/* Bare leg, with black shorts under the skirt */}
       <Lathe c={SKIN} r={0.7} pts={[[0.001, -0.42], [0.062, -0.41], [0.076, -0.36], [0.092, -0.29], [0.09, -0.23], [0.104, -0.16], [0.118, -0.06], [0.001, 0.02]]} />
       <Lathe c={BLACK} r={0.9} pts={[[0.1, -0.185], [0.122, -0.19], [0.128, -0.17], [0.132, -0.04], [0.115, 0.05], [0.001, 0.07]]} />
       {/* Glossy black stilettos; the origin is on the floor under the arch */}
@@ -144,8 +144,8 @@ function Leg({ s }: { s: number }) {
   )
 }
 
-/* Body outline: a soft waist, closing at the neck. */
-const KNIT: [number, number][] = [[0.27, -0.05], [0.268, 0.02], [0.254, 0.1], [0.262, 0.2], [0.279, 0.32], [0.27, 0.44], [0.222, 0.57], [0.13, 0.64]]
+/* Body outline: loose at the hem, closing at the neck. */
+const KNIT: [number, number][] = [[0.25, -0.05], [0.29, -0.03], [0.31, 0.04], [0.31, 0.14], [0.298, 0.3], [0.275, 0.44], [0.222, 0.57], [0.13, 0.64]]
 const knitAt = (y: number) => {
   const i = Math.max(KNIT.findIndex(([, b]) => b >= y), 1)
   const [r0, y0] = KNIT[i - 1], [r1, y1] = KNIT[i]
@@ -154,8 +154,22 @@ const knitAt = (y: number) => {
 /** A point resting on the front of the shirt. */
 const onKnit = (x: number, y: number, out = 0.012): V3 => [x, y, 0.82 * Math.sqrt(knitAt(y) ** 2 - x * x) + out]
 
-/** The dress bodice: a shell over the body with a round neckline. */
-const neckline = (deg: number) => 0.475 + 0.125 * THREE.MathUtils.smoothstep(Math.abs(deg), 6, 70)
+/** Pink and white shirt stripes. */
+function stripes(repeat: number) {
+  const c = document.createElement('canvas')
+  c.width = 32; c.height = 4
+  const g = c.getContext('2d')!
+  g.fillStyle = '#fff3f4'; g.fillRect(0, 0, 32, 4)
+  g.fillStyle = '#f08fae'; g.fillRect(4, 0, 15, 4)
+  const t = new THREE.CanvasTexture(c)
+  t.colorSpace = THREE.SRGBColorSpace
+  t.wrapS = t.wrapT = THREE.RepeatWrapping
+  t.repeat.set(repeat, 1)
+  t.anisotropy = 8
+  return t
+}
+/** The black top: a shell over the shirt with a deep scooped neckline. */
+const neckline = (deg: number) => 0.3 + 0.325 * THREE.MathUtils.smoothstep(Math.abs(deg), 4, 47)
 function topGeo() {
   const U = 120, V = 24, pos: number[] = [], idx: number[] = []
   for (let i = 0; i <= U; i++) {
@@ -172,26 +186,72 @@ function topGeo() {
   g.computeVertexNormals()
   return g
 }
-function Bodice() {
-  const { body, top } = useMemo(() => ({
-    top: topGeo(), body: new THREE.LatheGeometry(KNIT.map(([x, y]) => new THREE.Vector2(x, y)), 64),
+/** One pointed collar wing, lying over the top. */
+function collarGeo(s: number) {
+  const q = (x: number, y: number, z: number) => new THREE.Vector3(x * s, y, z)
+  const A = q(0.125, 0.665, 0.03), B = q(0.02, 0.575, 0.2), C = q(0.135, 0.41, 0.285), D = q(0.24, 0.565, 0.165)
+  const N = 10, pos: number[] = [], uv: number[] = [], idx: number[] = []
+  for (let i = 0; i <= N; i++) for (let j = 0; j <= N; j++) {
+    const u = i / N, w = j / N
+    const p = A.clone().lerp(B, u).lerp(D.clone().lerp(C, u), w)
+    const lift = 0.03 * Math.sin(Math.PI * w) + 0.012
+    p.x += s * lift * 0.5; p.z += lift * 0.8; p.y += lift * 0.3
+    pos.push(p.x, p.y, p.z); uv.push(u * 0.8, w)
+    if (i < N && j < N) { const c = i * (N + 1) + j; idx.push(c, c + 1, c + N + 1, c + 1, c + N + 2, c + N + 1) }
+  }
+  const g = new THREE.BufferGeometry()
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2))
+  g.setIndex(idx)
+  g.computeVertexNormals()
+  // Piping along the three open edges, so the collar reads against the shirt.
+  const at = (i: number, j: number): V3 => { const k = (i * (N + 1) + j) * 3; return [pos[k], pos[k + 1], pos[k + 2]] }
+  const line = (f: (k: number) => V3) => Array.from({ length: N + 1 }, (_, k) => f(k))
+  return { g, front: line((k) => at(N, k)), outer: line((k) => at(k, N)) }
+}
+function Top() {
+  const { body, collar, shirt, top, wings } = useMemo(() => ({
+    body: stripes(30), collar: stripes(9), top: topGeo(), wings: [-1, 1].map(collarGeo),
+    shirt: new THREE.LatheGeometry(KNIT.map(([x, y]) => new THREE.Vector2(x, y)), 64),
   }), [])
-  const edge = useMemo(() => Array.from({ length: 73 }, (_, i): V3 => {
-    const deg = -180 + 5 * i, a = THREE.MathUtils.degToRad(deg), y = neckline(deg), r = knitAt(y) + 0.014
+  const edge = useMemo(() => Array.from({ length: 25 }, (_, i): V3 => {
+    const deg = -60 + 5 * i, a = THREE.MathUtils.degToRad(deg), y = neckline(deg), r = knitAt(y) + 0.014
     return [Math.sin(a) * r, y, Math.cos(a) * r]
   }), [])
   return (
-    <group scale={[1, 1, 0.82]}>
-      <mesh geometry={body} receiveShadow><Mat c={SKIN} r={0.7} /></mesh>
-      <mesh geometry={top} castShadow receiveShadow><Mat c={BLACK} r={0.85} side={THREE.DoubleSide} /></mesh>
-      <Tube rad={0.011} c={BLACK} r={0.85} pts={edge} />
-      <Torus a={[0.27, 0.016]} position={[0, 0.1, 0]} rotation={[Math.PI / 2, 0, 0]} c={HEEL} r={0.35} />
+    <>
+      <group scale={[1, 1, 0.82]}>
+        <mesh geometry={shirt} receiveShadow><meshStandardMaterial map={body} roughness={0.9} /></mesh>
+        <mesh geometry={top} castShadow receiveShadow><Mat c={BLACK} r={0.85} side={THREE.DoubleSide} /></mesh>
+        <Tube rad={0.011} c={BLACK} r={0.85} pts={edge} />
+        <Torus a={[0.3, 0.014]} position={[0, -0.03, 0]} rotation={[Math.PI / 2, 0, 0]} c={BLACK} r={0.85} />
+      </group>
+      {wings.map(({ g, front, outer }, i) => (
+        <group key={i}>
+          <mesh geometry={g} castShadow receiveShadow><meshStandardMaterial map={collar} roughness={0.9} side={THREE.DoubleSide} /></mesh>
+          <Tube rad={0.0085} c="#fff4f5" pts={front} />
+          <Tube rad={0.0085} c="#fff4f5" pts={outer} />
+          <Ball s={0.0085} position={front[front.length - 1]} c="#fff4f5" />
+        </group>
+      ))}
+      <mesh position={[0, 0.645, 0]} rotation={[Math.PI / 2, 0, 0]} castShadow><torusGeometry args={[0.128, 0.024, 12, 40]} /><meshStandardMaterial color="#f7bccd" roughness={0.9} /></mesh>
+      <Ball s={[0.012, 0.012, 0.006]} position={onKnit(0, 0.345, 0.004)} c="#fffdf6" />
+    </>
+  )
+}
+function Cuff({ s }: { s: number }) {
+  const map = useMemo(() => stripes(12), [])
+  return (
+    <group position={[0, -FORE + 0.085, 0]}>
+      <mesh castShadow receiveShadow><cylinderGeometry args={[0.094, 0.108, 0.13, 32, 1, true]} /><meshStandardMaterial map={map} roughness={0.9} side={THREE.DoubleSide} /></mesh>
+      <Cyl a={[0.045, 0.045, 0.16]} position={[0, -0.02, 0]} c={SKIN} />
+      <Ball s={0.014} position={[s * 0.07, -0.03, 0.08]} c="#d9708f" />
     </group>
   )
 }
 
 /** The short flared skirt. It is a closed shape, and it folds forward with her legs when she sits. */
-const SK = { U: 72, V: 16, len: 0.335 }
+const SK = { U: 72, V: 16, len: 0.275 }
 function skirtGeo() {
   const { U, V } = SK, idx: number[] = []
   for (let j = 0; j <= V; j++) for (let i = 0; i < U; i++) {
@@ -207,12 +267,12 @@ function skirtGeo() {
 function bendSkirt(g: THREE.BufferGeometry, bend: number) {
   const { U, V, len } = SK, p = g.attributes.position
   const sit = THREE.MathUtils.clamp(bend / 1.5, 0, 1)
-  let y = 0.1, z = 0
+  let y = 0.04, z = 0
   for (let j = 0; j <= V + 1; j++) {
     const v = Math.min(j / V, 1), a = bend * THREE.MathUtils.smoothstep(v, 0.05, 0.45)
     if (j > 0 && j <= V) { y -= Math.cos(a) * (len / V); z += Math.sin(a) * (len / V) }
     const lid = j > V
-    const r = lid ? 0.001 : 0.262 + 0.115 * v ** 1.2 * (1 - 0.45 * sit)
+    const r = lid ? 0.001 : 0.25 + 0.127 * v ** 1.2 * (1 - 0.45 * sit)
     const depth = THREE.MathUtils.lerp(0.84, 0.52, sit * THREE.MathUtils.smoothstep(v, 0.1, 0.6))
     const inset = lid ? 0.03 : 0
     for (let i = 0; i <= U; i++) {
@@ -458,32 +518,32 @@ export function Character({ layout, still }: { layout: Layout; still: boolean })
         <Lathe c={BLACK} r={0.9} scale={[1, 1, 0.8]} pts={[[0.001, -0.12], [0.18, -0.11], [0.25, -0.03], [0.25, 0.06], [0.001, 0.08]]} />
         <mesh geometry={skirt} castShadow receiveShadow><Mat c={BLACK} r={0.85} side={THREE.DoubleSide} /></mesh>
         <group ref={torso}>
-          {/* Short black dress */}
-          <Bodice />
+          {/* Black top over a pink striped shirt */}
+          <Top />
           {/* Small gold necklace with a cross */}
-          <Tube rad={0.0065} c="#e3ab2b" m={0.75} r={0.28} pts={[onKnit(-0.09, 0.6), onKnit(-0.055, 0.54), onKnit(0, 0.47, 0.026), onKnit(0.055, 0.54), onKnit(0.09, 0.6)]} />
-          <group position={onKnit(0, 0.42, 0.03)} rotation={[-0.14, 0, 0]}>
+          <Tube rad={0.0065} c="#e3ab2b" m={0.75} r={0.28} pts={[onKnit(-0.09, 0.6), onKnit(-0.055, 0.54), onKnit(0, 0.475), onKnit(0.055, 0.54), onKnit(0.09, 0.6)]} />
+          <group position={onKnit(0, 0.42, 0.016)} rotation={[-0.14, 0, 0]}>
             <Box a={[0.021, 0.1, 0.016]} c="#e3ab2b" m={0.75} r={0.28} rad={0.006} />
             <Box a={[0.066, 0.021, 0.016]} position={[0, 0.017, 0]} c="#e3ab2b" m={0.75} r={0.28} rad={0.006} />
           </group>
-          <Cyl a={[0.078, 0.092, 0.36]} position={[0, 0.76, 0]} c={SKIN} />
+          <Cyl a={[0.104, 0.112, 0.34]} position={[0, 0.74, 0]} c={SKIN} />
 
           {([[upL, 1], [upR, -1]] as const).map(([ref, s]) => (
             <group key={s} ref={ref}>
               <Ball s={0.105} c={BLACK} r={0.95} />
-              <Cyl a={[0.103, 0.112, 0.17]} position={[0, -0.085, 0]} c={BLACK} r={0.95} />
-              <Cyl a={[0.076, 0.068, UPPER]} position={[0, -UPPER / 2, 0]} c={SKIN} />
+              <Cyl a={[0.1, 0.088, UPPER]} position={[0, -UPPER / 2, 0]} c={BLACK} r={0.95} />
             </group>
           ))}
           {([[loL, 1], [loR, -1]] as const).map(([ref, s]) => (
             <group key={s} ref={ref}>
-              <Ball s={0.068} c={SKIN} />
-              <Cyl a={[0.068, 0.047, FORE]} position={[0, -FORE / 2, 0]} c={SKIN} />
+              <Ball s={0.088} c={BLACK} r={0.95} />
+              <Cyl a={[0.088, 0.084, FORE - 0.11]} position={[0, -(FORE - 0.11) / 2, 0]} c={BLACK} r={0.95} />
+              <Cuff s={s} />
               <Hand s={s} />
             </group>
           ))}
 
-          <group ref={head} position={[0, 0.89, 0]}>
+          <group ref={head} position={[0, 0.845, 0]}>
             <group position={[0, 0.65, 0.02]}>
               <Head texture={texture} />
               <group ref={steam} visible={false}>
