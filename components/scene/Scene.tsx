@@ -34,7 +34,7 @@ function Stage({ tall }: { tall: boolean }) {
     <Tone mix={PLAIN}>
       <group position={[0, -H, 0]}>
         <Lathe c="#dcae5e" r={0.8} seg={96} pts={[[0.001, 0], [R - 0.03, 0], [R, 0.03], [R, H - b], [R - b * 0.3, H - b * 0.3], [R - b, H], [0.001, H]]} />
-        <mesh geometry={text} position={[0, H / 2 - cap / 2 - 0.02, 0]} castShadow receiveShadow><Mat c="#7a4a1c" r={0.7} /></mesh>
+        <mesh geometry={text} position={[0, H / 2 - cap / 2 - 0.02, 0]} castShadow receiveShadow><Mat c="#2a1606" r={0.7} /></mesh>
       </group>
       {!tall && (
         <group position={[0, 0, -2]}>
@@ -57,7 +57,7 @@ function Clouds({ tall, still }: { tall: boolean; still: boolean }) {
       {CLOUDS.map(([x, y, s], i) => (
         <group key={i} position={[tall ? x * 0.42 : x, tall ? y * 1.15 : y, 0]} scale={tall ? s * 0.75 : s}>
           {([[0, 0.12, 0.62], [-0.62, -0.08, 0.44], [0.62, -0.06, 0.48], [-1.05, -0.2, 0.28], [1.08, -0.2, 0.3]] as V3[]).map(([a, b, r]) => (
-            <mesh key={a} position={[a, b, 0]} scale={[r, r * 0.86, r * 0.6]}><sphereGeometry args={[1, 28, 20]} /><meshStandardMaterial color="#ffffff" roughness={1} emissive="#ffffff" emissiveIntensity={0.28} /></mesh>
+            <mesh key={a} position={[a, b, 0]} scale={[r, r * 0.86, r * 0.6]}><sphereGeometry args={[1, 28, 20]} /><meshStandardMaterial color="#fff7dc" roughness={1} emissive="#fff4d2" emissiveIntensity={0.3} /></mesh>
           ))}
         </group>
       ))}
@@ -142,7 +142,7 @@ function FlyingBug({ layout, still }: { layout: Layout; still: boolean }) {
         </group>
       </group>
       <group ref={mist}>
-        {Array.from({ length: 16 }, (_, i) => <mesh key={i} visible={false}><sphereGeometry args={[1, 8, 6]} /><meshStandardMaterial color="#fff" transparent opacity={0.85} /></mesh>)}
+        {Array.from({ length: 16 }, (_, i) => <mesh key={i} visible={false}><sphereGeometry args={[1, 8, 6]} /><meshStandardMaterial color="#fff1c4" transparent opacity={0.85} /></mesh>)}
       </group>
     </>
   )

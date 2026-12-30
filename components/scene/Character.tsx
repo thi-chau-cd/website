@@ -5,11 +5,11 @@ import * as THREE from 'three'
 import { lines, type Action, type ItemId } from '@/lib/content'
 import { useStore } from '@/lib/store'
 import { calm, drawFace, Head, SKIN, type Face } from './head'
-import { actor, HELD, PODIUM, seat, SIZE, type Layout, type Spot } from './items'
+import { actor, chair, HELD, PODIUM, route, seat, SIZE, type Layout, type Spot } from './items'
 import { Ball, Box, Cyl, damp, Lathe, Torus, Mat, Tube, type V3 } from './kit'
 import { Clipboard, Coffee, Laptop, Megaphone, OpenBook, Pencil, SprayCan, Umbrella } from './props'
 
-const BLACK = '#29282d', WHITE = '#fffdf8', SHOE = '#f26a9c'
+const BLACK = '#29282d', CREAM = '#fff1c4', SHOE = '#f26a9c'
 const HIP = 0.6
 const UPPER = 0.35, FORE = 0.33
 const SHOULDER = { l: new THREE.Vector3(0.27, 0.56, 0), r: new THREE.Vector3(-0.27, 0.56, 0) }
@@ -31,6 +31,10 @@ type Pose = {
 
 const S = Math.sin
 const rest: Pose = { l: [0.42, 0.02, 0.1], r: [-0.42, 0.02, 0.1], head: [0, 0, 0], lean: [0, 0, 0], drop: 0, hop: 0, stomp: 0, face: {}, prop: null }
+
+/** Fists on the keyboard: two hits per turn of the sine. */
+const SMASH = 8.5
+const smashing = (line: number) => line === 2 || line === 5 || line === 6
 
 /** One function per action: seconds since it began -> what the body does. */
 function pose(a: Action, t: number, line: number): Pose {
@@ -83,6 +87,17 @@ function pose(a: Action, t: number, line: number): Pose {
       return { ...rest, l: [0.3, 0.5 + up * 0.06, 0.62], r: [-0.3, 0.5 + up * 0.06, 0.62], head: [0.3 - up * 0.2, -0.72, 0], lean: [-0.58 + up * 0.18, 0, 0],
         legs: Math.PI / 2 + 0.03 + up * 0.36, face: { mouth: up > 0.6 ? 'grin' : 'smile', open: up < 0.3 ? 0 : 1, brow: up * 0.4 } }
     }
+    case 'rage': {
+      // Seated at the laptop: type, shake a fist at someone, or hammer the keyboard.
+      const sit = { ...rest, legs: 1.1, lean: [0.16, 0, 0] as V3 }
+      const calmLine = line === 0 || line >= lines.rage.length - 1
+      if (calmLine) return { ...sit, l: [0.15, 0.24 + Math.abs(S(t * 15)) * 0.04, 0.6], r: [-0.15, 0.24 + Math.abs(S(t * 13 + 1)) * 0.04, 0.6], head: [0.14, S(t * 1.1) * 0.06, 0], face: { lookY: -0.7, mouth: line ? 'smile' : 'flat', red: line ? 0.5 : 0 } }
+      const w = S(t * SMASH), smash = smashing(line), a = Math.max(0, w), b = Math.max(0, -w)
+      return { ...sit, l: smash ? [0.18 + a * 0.6, 0.2 + a * 0.85, 0.58 - a * 0.2] : [0.2, 0.22, 0.56],
+        r: smash ? [-0.18 - b * 0.6, 0.2 + b * 0.85, 0.58 - b * 0.2] : [-0.66 + S(t * 13) * 0.07, 0.86, 0.42],
+        lean: [smash ? 0.2 : 0.1, 0, 0], head: [smash ? 0.12 : 0, S(t * 12) * 0.06, S(t * 5) * 0.05], hop: smash ? Math.abs(w) * 0.03 : 0,
+        face: { brow: -1, mouth: 'open', size: 0.45 + 0.4 * Math.abs(S(t * 7)), red: 1, open: 0.9 } }
+    }
     case 'read':
       return { ...rest, l: [0.24, 0.24, 0.48], r: [-0.24, 0.24, 0.48], head: [0.2, S(t * 1.2) * 0.12, 0], face: { lookY: -0.8, lookX: S(t * 1.2), mouth: 'smile' }, prop: 'book', at: [0, 0.3, 0.52], rot: [0.45, 0, 0] }
     default:
@@ -93,6 +108,7 @@ function pose(a: Action, t: number, line: number): Pose {
 /** Her place on the podium, or the spot beside the thing she is about to use. */
 const USES: Partial<Record<Action, ItemId>> = { ...HELD, coffee: 'desk', read: 'books', steth: 'server', bowl: 'bowl', pilates: 'cadillac' }
 function station(a: Action, selected: ItemId | null, L: Layout): { p: [number, number]; yaw: number } {
+  if (a === 'rage') return { p: chair(L.desk).beside, yaw: L.desk.r ?? 0 }
   const id = a === 'wave' && selected === 'sign' ? 'sign' : USES[a]
   const [x, z, yaw]: Spot = id ? L.stand[id] : [...L.podium, 0]
   return { p: [x, z], yaw }
@@ -127,21 +143,21 @@ function Hand({ s }: { s: number }) {
 function Leg({ s }: { s: number }) {
   return (
     <group>
-      {/* Bare leg, with white shorts under the skirt */}
+      {/* Bare leg, with cream shorts under the skirt */}
       <Lathe c={SKIN} r={0.7} pts={[[0.001, -0.42], [0.062, -0.41], [0.076, -0.36], [0.092, -0.29], [0.09, -0.23], [0.104, -0.16], [0.118, -0.06], [0.001, 0.02]]} />
-      <Lathe c={WHITE} r={0.9} pts={[[0.1, -0.185], [0.122, -0.19], [0.128, -0.17], [0.132, -0.04], [0.115, 0.05], [0.001, 0.07]]} />
+      <Lathe c={CREAM} r={0.9} pts={[[0.1, -0.185], [0.122, -0.19], [0.128, -0.17], [0.132, -0.04], [0.115, 0.05], [0.001, 0.07]]} />
       {/* Pink sneakers; the origin is on the floor under the arch */}
       <group position={[s * 0.012, -0.6, 0.03]} rotation={[0, s * 0.2, 0]} scale={1.2}>
         <Cyl a={[0.058, 0.052, 0.2]} position={[0, 0.2, -0.035]} c={SKIN} />
-        <Cyl a={[0.077, 0.081, 0.04]} position={[0, 0.02, 0.015]} scale={[1, 1, 1.75]} c="#ffffff" />
+        <Cyl a={[0.077, 0.081, 0.04]} position={[0, 0.02, 0.015]} scale={[1, 1, 1.75]} c={CREAM} />
         <Cyl a={[0.0795, 0.0795, 0.009]} position={[0, 0.03, 0.015]} scale={[1, 1, 1.75]} c={SHOE} />
         <Ball s={[0.071, 0.062, 0.126]} position={[0, 0.05, 0.015]} c={SHOE} r={0.7} />
         <Ball s={[0.066, 0.075, 0.066]} position={[0, 0.082, -0.045]} c={SHOE} r={0.7} />
         <Torus a={[0.056, 0.014]} position={[0, 0.138, -0.038]} rotation={[Math.PI / 2 + 0.12, 0, 0]} c="#ffd3e2" />
-        <Ball s={[0.057, 0.036, 0.05]} position={[0, 0.052, 0.1]} c="#ffffff" r={0.6} />
+        <Ball s={[0.057, 0.036, 0.05]} position={[0, 0.052, 0.1]} c={CREAM} r={0.6} />
         <Ball s={[0.03, 0.05, 0.022]} position={[0, 0.142, 0.028]} rotation={[-0.35, 0, 0]} c="#ffd3e2" />
-        {[0, 1, 2].map((i) => <Tube key={i} rad={0.0065} c="#ffffff" pts={[[-0.036, 0.121 - i * 0.012, 0.028 + i * 0.022], [0, 0.134 - i * 0.013, 0.036 + i * 0.023], [0.036, 0.121 - i * 0.012, 0.028 + i * 0.022]]} />)}
-        {[-1, 1].map((x) => <Tube key={x} rad={0.0075} c="#ffffff" pts={[[x * 0.066, 0.062, 0.05], [x * 0.071, 0.058, 0.005], [x * 0.066, 0.1, -0.05]]} />)}
+        {[0, 1, 2].map((i) => <Tube key={i} rad={0.0065} c={CREAM} pts={[[-0.036, 0.121 - i * 0.012, 0.028 + i * 0.022], [0, 0.134 - i * 0.013, 0.036 + i * 0.023], [0.036, 0.121 - i * 0.012, 0.028 + i * 0.022]]} />)}
+        {[-1, 1].map((x) => <Tube key={x} rad={0.0075} c={CREAM} pts={[[x * 0.066, 0.062, 0.05], [x * 0.071, 0.058, 0.005], [x * 0.066, 0.1, -0.05]]} />)}
       </group>
     </group>
   )
@@ -337,7 +353,7 @@ export function Character({ layout, still }: { layout: Layout; still: boolean })
   useEffect(() => () => texture.dispose(), [texture])
 
   const st = useRef({
-    run: -1, t: 0, walk: 0, mount: 0, bend: 0, from: new THREE.Vector3(), floor: PODIUM.h, yaw: 0, faceKey: '', blink: 2, prop: null as Prop | null, propK: 0, idleFor: 0,
+    run: -1, t: 0, walk: 0, mount: 0, perch: null as Action | null, bend: 0, from: new THREE.Vector3(), floor: PODIUM.h, yaw: 0, hit: 0, faceKey: '', blink: 2, prop: null as Prop | null, propK: 0, idleFor: 0,
     l: new THREE.Vector3(0.42, 0.02, 0.1), r: new THREE.Vector3(-0.42, 0.02, 0.1),
     head: new THREE.Vector3(), lean: new THREE.Vector3(), drop: 0, at: new THREE.Vector3(), rot: new THREE.Euler(),
   })
@@ -351,19 +367,23 @@ export function Character({ layout, still }: { layout: Layout; still: boolean })
 
     /* Walk to the spot first, then act. */
     const go = station(g.action, g.selected, layout)
-    const dx = go.p[0] - root.current.position.x, dz = go.p[1] - root.current.position.z
-    const dist = Math.hypot(dx, dz)
-    // On the Cadillac she climbs up first, and climbs down before going anywhere else.
-    const pilates = g.action === 'pilates'
-    if (s.mount === 0) s.from.copy(root.current.position)
-    const climb = s.mount > 0 || (pilates && dist <= 0.04)
-    if (climb) s.mount = still ? +pilates : THREE.MathUtils.clamp(s.mount + (pilates ? dt : -dt) / 0.75, 0, 1)
+    const { x: hx, z: hz } = root.current.position
+    const via = still ? go.p : route(layout.desk, hx, hz, go.p, g.action === 'rage')
+    const dx = via[0] - hx, dz = via[1] - hz
+    const dist = Math.hypot(go.p[0] - hx, go.p[1] - hz), leg = Math.hypot(dx, dz)
+    // She climbs onto the Cadillac or her chair first, and climbs down before going anywhere else.
+    const sits = g.action === 'pilates' || g.action === 'rage'
+    if (s.mount === 0) { s.from.copy(root.current.position); s.perch = sits ? g.action : null }
+    const stay = sits && s.perch === g.action
+    const pilates = s.perch === 'pilates' && stay
+    const climb = s.mount > 0 || (sits && dist <= 0.04)
+    if (climb) s.mount = still ? +stay : THREE.MathUtils.clamp(s.mount + (stay ? dt : -dt) / 0.75, 0, 1)
     const moving = climb && s.mount < 1
     const walking = !climb && dist > 0.04
     if (walking) {
-      const step = Math.min(dist, (still ? 50 : 2.3) * dt)
-      root.current.position.x += (dx / dist) * step
-      root.current.position.z += (dz / dist) * step
+      const step = Math.min(leg, (still ? 50 : 2.3) * dt)
+      root.current.position.x += (dx / leg) * step
+      root.current.position.z += (dz / leg) * step
       s.walk += dt * 11
     } else if (!moving) {
       s.t += dt
@@ -377,7 +397,7 @@ export function Character({ layout, still }: { layout: Layout; still: boolean })
     root.current.position.y = s.floor
     actor.k = SIZE
     if (climb) {
-      const to = seat(layout.cadillac), m = THREE.MathUtils.smoothstep(s.mount, 0, 1)
+      const to = s.perch === 'rage' ? chair(layout.desk) : seat(layout.cadillac), m = THREE.MathUtils.smoothstep(s.mount, 0, 1)
       actor.k = THREE.MathUtils.lerp(SIZE, to.k, m)
       root.current.position.set(
         THREE.MathUtils.lerp(s.from.x, to.x, m),
@@ -389,6 +409,10 @@ export function Character({ layout, still }: { layout: Layout; still: boolean })
     actor.x = root.current.position.x; actor.y = root.current.position.y; actor.z = root.current.position.z
     actor.arrived = !walking && !moving
     actor.pulling = pilates && s.mount === 1
+    const beatNo = (s.t * SMASH) / Math.PI
+    const hitting = g.action === 'rage' && s.mount === 1 && !still && smashing(g.line)
+    actor.bang = hitting ? Math.exp(-(beatNo % 1) * 5) : 0
+    if (hitting && Math.floor(beatNo) !== s.hit) { s.hit = Math.floor(beatNo); actor.hits++ }
     actor.held = !walking && s.t > 0.12 ? HELD[g.action] ?? null : null
     const wantYaw = walking ? Math.atan2(dx, dz) * 0.8 : go.yaw
     s.yaw = damp(s.yaw, wantYaw, 9, dt)
@@ -407,11 +431,11 @@ export function Character({ layout, still }: { layout: Layout; still: boolean })
 
     const p: Pose = walking
       ? { ...rest, l: [0.42, 0.06, S(s.walk) * 0.22] as V3, r: [-0.42, 0.06, -S(s.walk) * 0.22] as V3, hop: Math.abs(S(s.walk)) * 0.04, face: { mouth: 'smile' as const } }
-      : climb && !pilates ? rest
+      : climb && !stay ? rest
       : pose(g.action, still ? 0.9 : s.t, g.line)
 
     /* Ease the body towards the pose */
-    const k = 11
+    const k = g.action === 'rage' ? 20 : 11
     for (const [cur, tgt] of [[s.l, p.l], [s.r, p.r], [s.head, p.head], [s.lean, p.lean]] as const) {
       cur.x = damp(cur.x, tgt[0], k, dt); cur.y = damp(cur.y, tgt[1], k, dt); cur.z = damp(cur.z, tgt[2], k, dt)
     }
@@ -481,7 +505,7 @@ export function Character({ layout, still }: { layout: Layout; still: boolean })
       })
     }
     if (steam.current) {
-      steam.current.visible = g.action === 'angry' && !walking
+      steam.current.visible = !walking && (g.action === 'angry' || (g.action === 'rage' && s.mount === 1 && g.line > 0 && g.line < L.length - 1))
       steam.current.children.forEach((c, i) => {
         const side = i % 2 ? 1 : -1
         const q = (s.t * 0.9 + i * 0.17) % 1
@@ -518,8 +542,8 @@ export function Character({ layout, still }: { layout: Layout; still: boolean })
         </group>
       ))}
       <group ref={hips} position={[0, HIP, 0]}>
-        <Lathe c={WHITE} r={0.9} scale={[1, 1, 0.8]} pts={[[0.001, -0.12], [0.18, -0.11], [0.25, -0.03], [0.25, 0.06], [0.001, 0.08]]} />
-        <mesh geometry={skirt} castShadow receiveShadow><Mat c={WHITE} r={0.85} side={THREE.DoubleSide} /></mesh>
+        <Lathe c={CREAM} r={0.9} scale={[1, 1, 0.8]} pts={[[0.001, -0.12], [0.18, -0.11], [0.25, -0.03], [0.25, 0.06], [0.001, 0.08]]} />
+        <mesh geometry={skirt} castShadow receiveShadow><Mat c={CREAM} r={0.85} side={THREE.DoubleSide} /></mesh>
         <group ref={torso}>
           {/* Black top over a pink striped shirt */}
           <Top />
@@ -550,7 +574,7 @@ export function Character({ layout, still }: { layout: Layout; still: boolean })
             <group position={[0, 0.65, 0.02]}>
               <Head texture={texture} />
               <group ref={steam} visible={false}>
-                {[0, 1, 2, 3, 4, 5].map((i) => <mesh key={i}><sphereGeometry args={[1, 12, 10]} /><meshStandardMaterial color="#fff" roughness={1} /></mesh>)}
+                {[0, 1, 2, 3, 4, 5].map((i) => <mesh key={i}><sphereGeometry args={[1, 12, 10]} /><meshStandardMaterial color={CREAM} roughness={1} /></mesh>)}
               </group>
             </group>
           </group>

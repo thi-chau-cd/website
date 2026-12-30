@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import { itemById, items, type Action, type ItemId } from './content'
 
-const RANDOM: Action[] = ['work', 'shout', 'yawn', 'angry', 'checklist', 'steth', 'coffee', 'spray', 'read', 'pilates']
+const RANDOM: Action[] = ['rage', 'rage', 'work', 'shout', 'yawn', 'angry', 'checklist', 'steth', 'coffee', 'spray', 'read', 'pilates']
 
 /** The colours visitors can pick for the two stage lamps. */
 export const LIGHTS = ['white', 'blue', 'yellow', 'rainbow', 'off'] as const

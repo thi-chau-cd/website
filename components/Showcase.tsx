@@ -22,7 +22,8 @@ function Bubble() {
   const { action, line, run } = useStore()
   const L = lines[action]
   const text = L.length ? L[action === 'shout' ? line % L.length : Math.min(line, L.length - 1)] : ''
-  return <p id="bubble" key={`${run}-${line}`} className={`bubble ${action === 'shout' ? 'loud' : ''}`} data-on="false" aria-hidden="true">{text}</p>
+  const mad = action === 'rage' && line > 0 && line < L.length - 1
+  return <p id="bubble" key={`${run}-${line}`} className={`bubble ${action === 'shout' ? 'loud' : mad ? 'mad' : ''}`} data-on="false" aria-hidden="true">{text}</p>
 }
 
 function useBugs(demo?: boolean) {

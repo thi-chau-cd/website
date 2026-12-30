@@ -1,6 +1,6 @@
 # Thi Chau, 3D portfolio
 
-An interactive stage with a cartoon QA engineer in the middle. Every object starts in white and sky blue and gets its colour when a visitor "tests" it.
+An interactive stage with a cartoon QA engineer in the middle. Every object starts in pale yellow and sky blue and gets its colour when a visitor "tests" it.
 
 Next.js, React Three Fiber (three.js), Drizzle ORM, Turso, Netlify. All 3D models are built in code, so there are no model files or licences to manage.
 

@@ -3,6 +3,7 @@ import { useFrame } from '@react-three/fiber'
 import { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { useStore, type Light } from '@/lib/store'
+import { actor } from './items'
 import { Ball, Box, Cyl, damp, Tone, Torus, type Mix, type V3 } from './kit'
 
 const BODY = '#c07f45', TRIM = '#e8b878'
@@ -10,9 +11,9 @@ const PLAIN: Mix = { value: 0 }
 /** Seven colours per choice, one for each ray of a lamp. */
 const PALETTES: Record<Exclude<Light, 'off'>, THREE.Color[]> = {
   white: ['#ffffff', '#ffffff', '#fdfeff', '#ffffff', '#f8fcff', '#ffffff', '#ffffff'].map((c) => new THREE.Color(c)),
-  blue: ['#1f7bff', '#45a3ff', '#1262ea', '#2f8cff', '#5cb4ff', '#1a6ff5', '#3a94ff'].map((c) => new THREE.Color(c)),
-  yellow: ['#ffc800', '#ffdc3d', '#ffb800', '#ffe45c', '#ffcc14', '#ffbe0a', '#ffd52e'].map((c) => new THREE.Color(c)),
-  rainbow: ['#ff2a2a', '#ff7a00', '#fff04a', '#16c65a', '#1fb6ff', '#2f45e8', '#a02be0'].map((c) => new THREE.Color(c)),
+  blue: ['#0038ff', '#0a5cff', '#0026e0', '#0048ff', '#1070ff', '#0030f0', '#0052ff'].map((c) => new THREE.Color(c)),
+  yellow: ['#ffae00', '#ffc400', '#ff9d00', '#ffcc00', '#ffb400', '#ffa600', '#ffbe00'].map((c) => new THREE.Color(c)),
+  rainbow: ['#ff0a14', '#ff6a00', '#ffe600', '#00b83a', '#00a2ff', '#1a28f0', '#9000e6'].map((c) => new THREE.Color(c)),
 }
 const RAYS = 7
 const WHITE = new THREE.Color('#ffffff'), OFF = new THREE.Color('#a4c3d8')
@@ -32,7 +33,7 @@ const BEAT = 1
 const vertexShader = `varying float v; varying vec3 n; varying vec3 e;
 void main() { v = uv.y; vec4 p = modelViewMatrix * vec4(position, 1.); n = normalize(normalMatrix * normal); e = normalize(-p.xyz); gl_Position = projectionMatrix * p; }`
 const fragmentShader = `uniform vec3 color; uniform float power; varying float v; varying vec3 n; varying vec3 e;
-void main() { float soft = pow(abs(dot(normalize(n), normalize(e))), 1.6); gl_FragColor = vec4(color, power * soft * pow(v, 1.15));
+void main() { float soft = pow(abs(dot(normalize(n), normalize(e))), 1.6); gl_FragColor = vec4(color, power * soft * pow(v, .75));
 #include <colorspace_fragment>
 }`
 
@@ -41,14 +42,14 @@ export function ParLight({ p, yaw, side, still, scale = 1, target }: { p: V3; ya
   const lens = useRef<THREE.InstancedMesh>(null)
   const spot = useRef<THREE.SpotLight>(null)
   const aim = useRef<THREE.Object3D>(null)
-  const st = useRef({ t: 0, on: 1, calm: 0 })
+  const st = useRef({ t: 0, on: 1, calm: 0, hush: 0 })
   const c = useMemo(() => new THREE.Color(), [])
   // The colours showing now; they glide to the chosen palette.
   const leds = useMemo(() => PALETTES.white.map((x) => x.clone()), [])
   const beam = useMemo(() => {
     // A fan of thin rays, one from the middle lens and six from the ring around it.
     const L = 6.2, group = new THREE.Group()
-    const geo = new THREE.CylinderGeometry(0.03, 0.075, L, 16, 1, true)
+    const geo = new THREE.CylinderGeometry(0.036, 0.09, L, 16, 1, true)
     geo.translate(0, -L / 2, 0).rotateX(-Math.PI / 2) // narrow end at the lamp, opening along +z
     const power = { value: 0 }
     const mats = leds.map((color) => new THREE.ShaderMaterial({
@@ -78,18 +79,20 @@ export function ParLight({ p, yaw, side, still, scale = 1, target }: { p: V3; ya
     s.on = damp(s.on, g.lights === 'off' ? 0 : 1, 8, dt)
     if (g.lights !== 'off') { const to = PALETTES[g.lights], k = still ? 1 : 1 - Math.exp(-7 * dt); leds.forEach((x, i) => x.lerp(to[i], k)) }
     s.calm = damp(s.calm, g.selected ? 1 : 0, 4, dt) // softer while someone is reading a panel
+    // The lamp beside the desk dims its rays while she sits there, so they don't cross her face.
+    s.hush = damp(s.hush, side < 0 && g.action === 'rage' && actor.arrived ? 1 : 0, 5, dt)
     const q = s.t / BEAT + (side > 0 ? 0.5 : 0), step = Math.floor(q), f = q - step
     const flash = still ? 0.45 : THREE.MathUtils.lerp(THREE.MathUtils.smoothstep(f, 0, 0.09) * Math.exp(-Math.max(f - 0.14, 0) * 3.8), 0.35, s.calm * 0.6)
     const hue = still ? (side > 0 ? 4 : 0) : (step + (side > 0 ? 4 : 0)) % RAYS
     LENS.forEach((l, i) => {
-      const k = l.c === hue ? 0.45 + flash * 0.55 : 0.4
-      lens.current!.setColorAt(i, c.copy(OFF).lerp(leds[l.c], s.on * 0.92).lerp(WHITE, l.c === hue ? flash * 0.4 * s.on : 0).multiplyScalar(THREE.MathUtils.lerp(0.95, 0.45 + k, s.on)))
+      const k = l.c === hue ? 0.6 + flash * 0.4 : 0.5
+      lens.current!.setColorAt(i, c.copy(OFF).lerp(leds[l.c], s.on).lerp(WHITE, l.c === hue ? flash * 0.2 * s.on : 0).multiplyScalar(THREE.MathUtils.lerp(0.95, 0.45 + k, s.on)))
     })
     lens.current.instanceColor!.needsUpdate = true
-    beam.power.value = (0.12 + flash * 0.85) * s.on
+    beam.power.value = (0.5 + flash * 0.5) * s.on * (1 - s.hush * 0.85)
     beam.group.visible = s.on > 0.01
     spot.current.color.copy(leds[hue])
-    spot.current.intensity = flash * (scale < 1 ? 130 : 250) * s.on
+    spot.current.intensity = (0.3 + flash * 0.7) * (scale < 1 ? 210 : 400) * s.on
   })
   const next = () => useStore.getState().nextLights()
   return (

@@ -5,7 +5,7 @@
   --deep: #8fcaeb;
   --ink: #1d3154;
   --soft: #465c7e;
-  --cream: #fcfeff;
+  --cream: #fff8e2;
   --pink: #b81f6f;
   --display: 'Anton', 'Arial Narrow', Impact, sans-serif;
   --text: 'Be Vietnam Pro', system-ui, sans-serif;
@@ -49,7 +49,7 @@ a { color: inherit; text-underline-offset: 3px; }
 .status button:hover { background: var(--pink); }
 .show footer ul { position: relative; display: flex; gap: 6px; width: fit-content; max-width: 100%; margin: 0 auto; padding: 3px 16px; overflow-x: auto; scrollbar-width: none; }
 .show footer li { flex: none; }
-.show footer li button { display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 11px; border: 0; border-radius: 12px; background: rgb(255 255 255 / .66); font-size: 14px; font-weight: 600; white-space: nowrap; transition: background .15s; }
+.show footer li button { display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 11px; border: 0; border-radius: 12px; background: rgb(255 247 219 / .78); font-size: 14px; font-weight: 600; white-space: nowrap; transition: background .15s; }
 .show footer li button:hover, .show footer li button.hot { background: var(--cream); }
 .show footer li button.ok svg { color: var(--pink); }
 .show footer li button[aria-pressed=true] { background: var(--ink); color: var(--cream); }
@@ -80,7 +80,7 @@ a { color: inherit; text-underline-offset: 3px; }
 .reach a { font-weight: 600; overflow-wrap: anywhere; }
 form { display: grid; }
 label { font-weight: 600; font-size: 15px; margin: 0 0 4px; }
-input, textarea { width: 100%; margin-bottom: 14px; padding: 11px 13px; border: 2px solid #6b92b5; border-radius: 12px; background: #fff; font-size: 16px; resize: vertical; }
+input, textarea { width: 100%; margin-bottom: 14px; padding: 11px 13px; border: 2px solid #6b92b5; border-radius: 12px; background: #fffdf4; font-size: 16px; resize: vertical; }
 input:focus, textarea:focus { border-color: var(--pink); outline: 0; }
 .trap { position: absolute; left: -9999px; width: 1px; }
 .go { min-height: 48px; border: 0; border-radius: 14px; background: var(--pink); color: #fff; font-weight: 600; }
@@ -92,6 +92,8 @@ input:focus, textarea:focus { border-color: var(--pink); outline: 0; }
 .bubble { position: absolute; z-index: 5; pointer-events: none; width: max-content; max-width: 230px; padding: 10px 15px; border-radius: 18px 18px 18px 4px; background: var(--cream); font-weight: 600; font-size: 15px; line-height: 1.35; box-shadow: 0 6px 18px rgb(30 80 130 / .22); transform-origin: 0 100%; translate: 0 -100%; opacity: 0; scale: .6; }
 .bubble[data-on=true] { opacity: 1; scale: 1; transition: scale .28s cubic-bezier(.3, 1.6, .5, 1), opacity .15s; }
 .bubble.loud { background: var(--pink); color: #fff; font: 400 28px/1.1 var(--display); padding: 12px 18px; }
+
+.bubble.mad { background: var(--pink); color: var(--cream); font: 400 22px/1.15 var(--display); padding: 12px 16px; }
 
 .cv { min-height: 100%; background: var(--cream); }
 .cv > div { max-width: 780px; margin: 0 auto; padding: 40px 24px 72px; }
@@ -115,6 +117,7 @@ input:focus, textarea:focus { border-color: var(--pink); outline: 0; }
   .status { justify-content: space-between; font-size: 14px; line-height: 1.35; }
   .bubble { max-width: 150px; font-size: 14px; padding: 8px 12px; }
   .bubble.loud { font-size: 21px; }
+  .bubble.mad { font-size: 18px; }
 }
 @media (max-height: 560px) and (min-width: 820px) { .panel { top: 16px; bottom: 16px; } .show header p { display: none; } }
 @media (prefers-reduced-motion: reduce) { *, *::before { animation: none !important; transition: none !important; } }

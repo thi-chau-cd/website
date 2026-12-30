@@ -5,7 +5,7 @@ export type ItemId =
 
 export type Action =
   | 'idle' | 'wave' | 'work' | 'coffee' | 'yawn' | 'angry' | 'bowl' | 'spray'
-  | 'steth' | 'checklist' | 'umbrella' | 'shout' | 'read' | 'pilates'
+  | 'steth' | 'checklist' | 'umbrella' | 'shout' | 'read' | 'pilates' | 'rage'
 
 export const me = {
   name: 'Thi Chau',
@@ -179,5 +179,11 @@ export const lines: Record<Action, string[]> = {
   umbrella: ['Covered!', 'Deductible applied. Co-pay correct.'],
   shout: ['ANTI-TOXIC!', 'ANTI-STRESS!', 'ANTI-BUG!'],
   pilates: ['Inhale…', 'Exhale… and teaser!', 'Core on. Bugs off.'],
+  // At the desk, behind the laptop. The first and last lines are calm, the rest are shouted.
+  rage: [
+    'Quick smoke test. Five minutes.', 'DEV!! It broke AGAIN?!', '“Fixed”?! Did you even RUN it?!',
+    'PM!! “Tiny change” on RELEASE day?!', 'And you, office snakes! 🐍 HISSS!', 'Toxic vipers, OUT of my sprint!',
+    '@#$%&!! SMASH SMASH!', 'Okay. Bug logged. Politely.',
+  ],
   read: ['Chapter one: requirements.', 'Ooh, a footnote.'],
 }

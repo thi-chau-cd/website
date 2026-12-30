@@ -45,6 +45,14 @@ test('text résumé works, and nothing scrolls sideways', async ({ page }) => {
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
 })
 
+test('now and then she sits down at the desk to test, and shouts', async ({ page }) => {
+  await page.addInitScript(() => { Math.random = () => 0 }) // always picks the first random action
+  await page.goto('/')
+  await expect(page.locator('#bubble[data-on=true]')).toBeVisible({ timeout: 30_000 })
+  await page.getByRole('button', { name: 'Surprise me' }).click()
+  await expect(page.locator('#bubble.mad[data-on=true]')).toContainText('DEV!!', { timeout: 40_000 })
+})
+
 test('visitors can pick the colour of the stage lights, or switch them off', async ({ page }) => {
   await page.goto('/')
   const light = (name: string) => page.getByRole('button', { name, exact: true })

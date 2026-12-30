@@ -5,7 +5,7 @@ import * as THREE from 'three'
 import { actor } from './items'
 import { Ball, Box, Cyl, Mat, Torus, Tube, type V3 } from './kit'
 
-const STEEL = '#f6f9fb', PAD = '#1f6f78', WOOD = '#d9a566', GRIP = '#8a5530', FLUFF = '#fffaf0'
+const STEEL = '#f6f9fb', PAD = '#1f6f78', WOOD = '#d9a566', GRIP = '#8a5530', FLUFF = '#fff1c4'
 const L = 5.8, D = 1.45, TOP = 3.3, BED = 0.95
 /** Length of the roll-down springs at rest. */
 const REACH = 1.24

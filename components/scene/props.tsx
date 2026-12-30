@@ -78,15 +78,15 @@ export function Clipboard({ done = 3 }: { done?: number }) {
   return (
     <group>
       <Box a={[0.46, 0.62, 0.03]} c="#b87944" rad={0.03} />
-      <Box a={[0.4, 0.52, 0.01]} position={[0, -0.02, 0.02]} c="#fffdf3" rad={0.008} />
+      <Box a={[0.4, 0.52, 0.01]} position={[0, -0.02, 0.02]} c="#fff1c4" rad={0.008} />
       <Box a={[0.18, 0.06, 0.04]} position={[0, 0.28, 0.025]} c="#c3c9d1" m={0.6} r={0.3} rad={0.015} />
       {[0, 1, 2, 3].map((i) => (
         <group key={i} position={[0, 0.15 - i * 0.115, 0.028]}>
           <Box a={[0.05, 0.05, 0.006]} position={[-0.14, 0, 0]} c={i < done ? '#2a9d8f' : '#e8dfc4'} rad={0.01} />
           {i < done && (
             <group position={[-0.14, 0, 0.006]}>
-              <Box a={[0.012, 0.028, 0.004]} position={[-0.012, -0.006, 0]} rotation={[0, 0, 0.75]} c="#fffdf3" rad={0.002} />
-              <Box a={[0.012, 0.046, 0.004]} position={[0.007, 0.002, 0]} rotation={[0, 0, -0.65]} c="#fffdf3" rad={0.002} />
+              <Box a={[0.012, 0.028, 0.004]} position={[-0.012, -0.006, 0]} rotation={[0, 0, 0.75]} c="#fff1c4" rad={0.002} />
+              <Box a={[0.012, 0.046, 0.004]} position={[0.007, 0.002, 0]} rotation={[0, 0, -0.65]} c="#fff1c4" rad={0.002} />
             </group>
           )}
           <Box a={[i % 2 ? 0.17 : 0.22, 0.018, 0.004]} position={[i % 2 ? -0.005 : 0.02, 0, 0]} c="#7b6a55" rad={0.002} />
@@ -128,7 +128,7 @@ export function OpenBook() {
       {[-1, 1].map((s) => (
         <group key={s} rotation={[0, s * 0.35, 0]}>
           <Box a={[0.3, 0.4, 0.02]} position={[s * 0.15, 0, 0.02]} c="#d6338a" rad={0.012} />
-          <Box a={[0.27, 0.36, 0.03]} position={[s * 0.14, 0, -0.002]} c="#fffdf3" rad={0.01} />
+          <Box a={[0.27, 0.36, 0.03]} position={[s * 0.14, 0, -0.002]} c="#fff1c4" rad={0.01} />
         </group>
       ))}
       <Txt text="QA" cap={0.1} depth={0.008} c="#fff6d8" position={[0.15, -0.04, 0.045]} rotation={[0, 0.35, 0]} />

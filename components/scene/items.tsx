@@ -22,10 +22,12 @@ function onDesk(desk: Place, x: number, z: number, r = 0, s = 1): Place {
     r: a + r, s: s * k,
   }
 }
+/** Her chair behind the desk, in desk space; `h` is the top of the cushion. */
+const SEAT = { x: -0.2, z: -0.82, h: 0.6 }
 const deskSet = (desk: Place) => ({
   desk,
   books: onDesk(desk, -0.93, 0.08, 0.15, 0.7),
-  laptop: onDesk(desk, -0.2, 0.2, 0.05, 1),
+  laptop: onDesk(desk, SEAT.x, 0.12, 0, 1),
   spray: onDesk(desk, 0.42, 0.16, 0, 0.85),
 })
 
@@ -68,6 +70,31 @@ export const actor = {
   x: 0, y: PODIUM.h, z: 0, k: SIZE, held: null as ItemId | null, arrived: false,
   /** Where her hands hold the Cadillac's roll-down bar, in world space. */
   bar: new THREE.Vector3(), pulling: false,
+  /** How hard the keyboard is being hit right now (0 to 1), and how many hits so far. */
+  bang: 0, hits: 0,
+}
+
+/** Her seat on the desk chair, and where she stands just before she hops on. */
+export function chair(desk: Place) {
+  const s = desk.s ?? 1, { p } = onDesk(desk, SEAT.x, SEAT.z), b = onDesk(desk, 0.55, -0.85).p
+  return { x: p[0], y: SEAT.h * s, z: p[2], k: SIZE * s, beside: [b[0], b[2]] as [number, number] }
+}
+/** The next point to walk to, so that she goes around the desk and never through it. */
+export function route(desk: Place, x: number, z: number, to: [number, number], sitting: boolean): [number, number] {
+  const s = desk.s ?? 1, a = desk.r ?? 0
+  const local = (px: number, pz: number) => {
+    const dx = (px - desk.p[0]) / s, dz = (pz - desk.p[2]) / s
+    return [Math.cos(a) * dx - Math.sin(a) * dz, Math.sin(a) * dx + Math.cos(a) * dz]
+  }
+  const world = (lx: number, lz: number): [number, number] => { const { p } = onDesk(desk, lx, lz); return [p[0], p[2]] }
+  const [lx, lz] = local(x, z), [gx, gz] = local(...to)
+  if (sitting) {
+    if (lz < -0.55) return to
+    return lx < 1.6 ? world(1.95, 0.9) : world(1.95, -0.75)
+  }
+  if (lz < 0 && lx < 1.7) return world(1.95, -0.75)
+  if (lz < 0.3 && gx < 1.6 && gz > 0) return world(1.95, 0.9)
+  return to
 }
 
 /** Her seat on the Cadillac's mat: world position of the mat top, and how big she is there. */
@@ -99,6 +126,7 @@ function Pick({ id, place, children, hit }: { id: ItemId; place: Place; children
     const k = damp(g.current.scale.x, target, 12, d)
     g.current.scale.setScalar(k)
     g.current.visible = k > 0.02
+    if (id === 'laptop') { g.current.position.y = actor.bang * 0.07; g.current.rotation.z = actor.bang * 0.07 * (actor.hits % 2 ? 1 : -1) }
   })
   return (
     <group position={place.p} rotation={[0, place.r ?? 0, 0]}>
@@ -116,6 +144,65 @@ function Pick({ id, place, children, hit }: { id: ItemId; place: Place; children
         <boxGeometry args={hit.a} />
         <meshBasicMaterial transparent opacity={0} depthWrite={false} colorWrite={false} />
       </mesh>
+    </group>
+  )
+}
+
+function Chair() {
+  const pink = '#f26a9c'
+  return (
+    <group
+      position={[SEAT.x, 0, SEAT.z]}
+      onClick={(e) => { e.stopPropagation(); const s = useStore.getState(); if (s.selected) s.select(null); s.play('rage') }}
+      onPointerOver={(e) => { e.stopPropagation(); document.body.style.cursor = 'pointer' }} onPointerOut={() => { document.body.style.cursor = '' }}
+    >
+      {[0, 1, 2, 3, 4].map((i) => {
+        const a = (i / 5) * Math.PI * 2
+        return (
+          <group key={i} rotation={[0, a, 0]}>
+            <Box a={[0.05, 0.04, 0.3]} position={[0, 0.09, 0.15]} c="#4d6a86" rad={0.015} />
+            <Ball s={0.045} position={[0, 0.045, 0.28]} c="#33201a" />
+          </group>
+        )
+      })}
+      <Cyl a={[0.035, 0.045, 0.42]} position={[0, 0.3, 0]} c="#4d6a86" />
+      <Box a={[0.09, 0.5, 0.04]} position={[0, 0.72, -0.38]} c="#4d6a86" rad={0.015} />
+      <Tone mix={LOUD}><Box a={[0.66, 0.12, 0.6]} position={[0, SEAT.h - 0.06, 0]} c={pink} rad={0.055} />
+      <Box a={[0.68, 0.62, 0.11]} position={[0, 1.12, -0.36]} rotation={[-0.08, 0, 0]} c={pink} rad={0.05} /></Tone>
+    </group>
+  )
+}
+
+/** Key caps that jump off the keyboard when she hits it. */
+function KeyCaps({ place, still }: { place: Place; still: boolean }) {
+  const g = useRef<THREE.Group>(null)
+  const st = useRef({ hits: 0, next: 0, caps: Array.from({ length: 18 }, () => ({ life: 0, v: new THREE.Vector3(), spin: 0 })) })
+  useFrame((_, raw) => {
+    const dt = Math.min(raw, 0.05), s = st.current
+    if (!g.current || still) return
+    if (actor.hits !== s.hits) {
+      s.hits = actor.hits
+      for (let n = 0; n < 3; n++) {
+        const i = s.next++ % s.caps.length, c = s.caps[i]
+        c.life = 1.1
+        c.v.set((Math.random() - 0.5) * 1.8, 3 + Math.random() * 1.2, 0.3 + Math.random() * 1.1)
+        c.spin = 5 + Math.random() * 9
+        g.current.children[i].position.set((Math.random() - 0.5) * 0.4, 0.06, -0.15)
+      }
+    }
+    s.caps.forEach((c, i) => {
+      const o = g.current!.children[i]
+      o.visible = c.life > 0
+      if (!o.visible) return
+      c.life -= dt; c.v.y -= 6.5 * dt
+      o.position.addScaledVector(c.v, dt)
+      o.rotation.x += c.spin * dt; o.rotation.z += c.spin * 0.6 * dt
+      o.scale.setScalar(Math.min(c.life * 4, 1))
+    })
+  })
+  return (
+    <group position={place.p} rotation={[0, place.r ?? 0, 0]} scale={place.s ?? 1}>
+      <group ref={g}>{Array.from({ length: 18 }, (_, i) => <group key={i} visible={false}><Box a={[0.07, 0.045, 0.07]} c={['#f26a9c', '#3f88bd', '#ffc21a'][i % 3]} rad={0.012} /></group>)}</group>
     </group>
   )
 }
@@ -151,7 +238,7 @@ function Desk() {
         <Lathe c="#d6338a" side={THREE.DoubleSide} position={[-0.18, 0.45, 0.08]} rotation={[0.25, 0, -0.45]} pts={[[0.15, 0], [0.13, 0.07], [0.05, 0.14], [0.001, 0.15]]} />
       </group>
       {/* plant */}
-      <group position={[-0.45, 0.92, -0.32]}>
+      <group position={[0.6, 0.92, -0.3]}>
         <Lathe c="#ef6a4a" pts={[[0, 0], [0.08, 0], [0.11, 0.16], [0.09, 0.16], [0, 0.14]]} />
         {[0, 1, 2, 3, 4, 5].map((i) => (
           <Ball key={i} s={[0.035, 0.14, 0.018]} c="#4d9a4a"
@@ -215,9 +302,9 @@ function Sign({ still }: { still: boolean }) {
       <Cyl a={[0.32, 0.36, 0.08]} position={[0, 0.04, 0]} c="#8a5a33" />
       <Ball s={0.08} position={[0, 1.78, 0]} c="#8a5a33" />
       <group ref={board} position={[0, 1.62, 0.09]}>
-        <Box a={[1.3, 0.84, 0.08]} position={[0, -0.4, 0]} c="#fffdf3" rad={0.06} />
+        <Box a={[1.3, 0.84, 0.08]} position={[0, -0.4, 0]} c="#fff1c4" rad={0.06} />
         <Tone mix={LOUD}>
-          <Box a={[1.18, 0.72, 0.02]} position={[0, -0.4, 0.036]} c="#fffef8" rad={0.04} />
+          <Box a={[1.18, 0.72, 0.02]} position={[0, -0.4, 0.036]} c="#fff1c4" rad={0.04} />
           <Txt text="OPEN" cap={0.29} depth={0.035} bevel={0.014} c="#d3126f" position={[0, -0.355, 0.045]} />
           <Txt text="TO WORK" cap={0.215} depth={0.035} bevel={0.012} c="#d3126f" position={[0, -0.69, 0.045]} />
         </Tone>
@@ -259,10 +346,10 @@ function Bowl() {
   })
   return (
     <group>
-      <Lathe c="#fffdf6" r={0.25} pts={[[0.14, 0], [0.17, 0], [0.16, 0.085], [0.02, 0.09]]} />
+      <Lathe c="#fff1c4" r={0.25} pts={[[0.14, 0], [0.17, 0], [0.16, 0.085], [0.02, 0.09]]} />
       {SCATTER.map((_, i) => (
         <group key={i} ref={(g) => { parts.current[i] = g }}>
-          <Lathe pts={BOWL} from={CUTS[i]} len={CUTS[i + 1] - CUTS[i]} seg={12} c="#fffdf6" r={0.25} side={THREE.DoubleSide} />
+          <Lathe pts={BOWL} from={CUTS[i]} len={CUTS[i + 1] - CUTS[i]} seg={12} c="#fff1c4" r={0.25} side={THREE.DoubleSide} />
           <Lathe pts={[[0.452, 0.43], [0.463, 0.47]]} from={CUTS[i]} len={CUTS[i + 1] - CUTS[i]} seg={12} c="#2a6fb0" side={THREE.DoubleSide} />
           <Lathe pts={[[0.345, 0.215], [0.39, 0.275]]} from={CUTS[i]} len={CUTS[i + 1] - CUTS[i]} seg={12} c="#d6338a" side={THREE.DoubleSide} />
         </group>
@@ -274,7 +361,7 @@ function Bowl() {
         ))}
       </group>
       <group ref={rice} visible={false} position={[0, 0.4, 0]}>
-        <Ball s={[0.38, 0.2, 0.38]} c="#fffef8" r={0.9} />
+        <Ball s={[0.38, 0.2, 0.38]} c="#fff1c4" r={0.9} />
         <Ball s={0.045} position={[0.1, 0.19, 0.08]} c="#e8563f" />
       </group>
       <group position={[0.62, 0.03, 0.05]} rotation={[0, 0.5, 0]}>
@@ -346,7 +433,8 @@ export function Items({ layout: L, still }: { layout: Layout; still: boolean }) 
     <>
       <Pick id="cadillac" place={L.cadillac} hit={{ a: [5.8, 3.4, 1.4], p: [0, 1.7, 0] }}><Cadillac still={still} /></Pick>
       <Pick id="sign" place={L.sign} hit={{ a: [1.35, 1.9, 0.5], p: [0, 0.95, 0] }}><Sign still={still} /></Pick>
-      <Pick id="desk" place={L.desk} hit={{ a: [2.6, 0.92, 1], p: [0, 0.45, 0] }}><Desk /></Pick>
+      <Pick id="desk" place={L.desk} hit={{ a: [2.6, 0.92, 1], p: [0, 0.45, 0] }}><Desk /><Chair /></Pick>
+      <KeyCaps place={L.laptop} still={still} />
       <Pick id="laptop" place={L.laptop} hit={{ a: [0.7, 0.5, 0.5], p: [0, 0.25, -0.05] }}>
         <Laptop />
       </Pick>
