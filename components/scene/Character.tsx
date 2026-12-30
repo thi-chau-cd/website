@@ -2,10 +2,10 @@
 import { useFrame } from '@react-three/fiber'
 import { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
-import { lines, type Action } from '@/lib/content'
+import { lines, type Action, type ItemId } from '@/lib/content'
 import { useStore } from '@/lib/store'
 import { calm, drawFace, Head, SKIN, type Face } from './head'
-import type { Layout } from './items'
+import { actor, HELD, PODIUM, type Layout, type Spot } from './items'
 import { Ball, Box, Cyl, damp, Lathe, Torus, Tube, type V3 } from './kit'
 import { Clipboard, Coffee, Laptop, Megaphone, OpenBook, Pencil, SprayCan, Umbrella } from './props'
 
@@ -35,8 +35,8 @@ const rest: Pose = { l: [0.42, 0.02, 0.1], r: [-0.42, 0.02, 0.1], head: [0, 0, 0
 function pose(a: Action, t: number, line: number): Pose {
   switch (a) {
     case 'wave':
-      return { ...rest, l: [0.52, 0.06, 0.28], r: [-0.62 + S(t * 9) * 0.1, 0.82, 0.2], head: [0, 0, S(t * 2.2) * 0.07], hop: Math.abs(S(t * 4.5)) * 0.03,
-        face: { mouth: 'grin', brow: 0.4 }, prop: 'laptop', at: [0.53, 0.11, 0.3], rot: [0.1, -0.3, 0] }
+      return { ...rest, l: [0.4, 0.1, 0.12], r: [-0.62 + S(t * 9) * 0.1, 0.82, 0.2], head: [0, 0, S(t * 2.2) * 0.07], hop: Math.abs(S(t * 4.5)) * 0.03,
+        face: { mouth: 'grin', brow: 0.4 } }
     case 'work':
       return { ...rest, l: [0.22, 0.2, 0.36], r: [-0.1 + S(t * 13) * 0.05, 0.3 + Math.abs(S(t * 17)) * 0.035, 0.32], head: [0.2, 0.05 + S(t * 0.9) * 0.05, 0.03],
         face: { lookY: -0.8, mouth: t % 5 > 3.6 ? 'grin' : 'smile' }, prop: 'laptop', at: [0.02, 0.23, 0.53], rot: [0.12, 0.12, 0] }
@@ -79,16 +79,16 @@ function pose(a: Action, t: number, line: number): Pose {
     case 'read':
       return { ...rest, l: [0.24, 0.24, 0.48], r: [-0.24, 0.24, 0.48], head: [0.2, S(t * 1.2) * 0.12, 0], face: { lookY: -0.8, lookX: S(t * 1.2), mouth: 'smile' }, prop: 'book', at: [0, 0.3, 0.52], rot: [0.45, 0, 0] }
     default:
-      return { ...rest, l: [0.36, 0.12, 0.2], r: [-0.42, 0.02 + S(t * 1.6) * 0.01, 0.1], head: [S(t * 0.7) * 0.03, 0, S(t * 0.5) * 0.04], prop: 'laptop', at: [0.42, 0.24, 0.06], rot: [0, 0, 0] }
+      return { ...rest, l: [0.42, 0.02 + S(t * 1.6) * 0.01, 0.1], r: [-0.42, 0.02 + S(t * 1.6) * 0.01, 0.1], head: [S(t * 0.7) * 0.03, 0, S(t * 0.5) * 0.04] }
   }
 }
 
-/** Where she stands and which way she faces for an action. */
-function station(a: Action, L: Layout): { p: [number, number]; yaw: number } {
-  if (a === 'steth') { const { p } = L.server; return { p: [p[0] - 1.15, p[2] + 0.55], yaw: 1.3 } }
-  if (a === 'bowl') { const { p } = L.bowl; return { p: [p[0], p[2] - 1.15], yaw: 0 } }
-  if (a === 'coffee') return { p: [L.desk.p[0] > -2 ? -0.35 : -1.1, 0.9], yaw: 0.05 }
-  return { p: [0, 0.7], yaw: 0 }
+/** Her place on the podium, or the spot beside the thing she is about to use. */
+const USES: Partial<Record<Action, ItemId>> = { ...HELD, coffee: 'desk', read: 'books', steth: 'server', bowl: 'bowl' }
+function station(a: Action, selected: ItemId | null, L: Layout): { p: [number, number]; yaw: number } {
+  const id = a === 'wave' && selected === 'sign' ? 'sign' : USES[a]
+  const [x, z, yaw]: Spot = id ? L.stand[id] : [...L.podium, 0]
+  return { p: [x, z], yaw }
 }
 
 const E = new THREE.Vector3(), D = new THREE.Vector3(), P = new THREE.Vector3()
@@ -210,7 +210,9 @@ function BubbleAnchor({ show }: { show: { current: boolean } }) {
     const el = document.getElementById('bubble')
     if (!el || !g.current) return
     g.current.getWorldPosition(v).project(camera)
-    const x = Math.min((v.x * 0.5 + 0.5) * size.width, size.width - el.offsetWidth - 12)
+    // Stay clear of the open panel on wide screens.
+    const panel = size.width >= 820 ? document.querySelector<HTMLElement>('.panel') : null
+    const x = Math.min((v.x * 0.5 + 0.5) * size.width, (panel ? panel.offsetLeft : size.width) - el.offsetWidth - 12)
     const y = Math.max((0.5 - v.y * 0.5) * size.height, el.offsetHeight + 60)
     el.style.left = `${Math.max(x, 12)}px`
     el.style.top = `${y}px`
@@ -246,7 +248,7 @@ export function Character({ layout, still }: { layout: Layout; still: boolean })
   useEffect(() => () => texture.dispose(), [texture])
 
   const st = useRef({
-    run: -1, t: 0, walk: 0, yaw: 0, faceKey: '', blink: 2, prop: null as Prop | null, propK: 0, idleFor: 0,
+    run: -1, t: 0, walk: 0, floor: PODIUM.h, yaw: 0, faceKey: '', blink: 2, prop: null as Prop | null, propK: 0, idleFor: 0,
     l: new THREE.Vector3(0.42, 0.02, 0.1), r: new THREE.Vector3(-0.42, 0.02, 0.1),
     head: new THREE.Vector3(), lean: new THREE.Vector3(), drop: 0, at: new THREE.Vector3(), rot: new THREE.Euler(),
   })
@@ -259,18 +261,26 @@ export function Character({ layout, still }: { layout: Layout; still: boolean })
     if (g.run !== s.run) { s.run = g.run; s.t = 0 }
 
     /* Walk to the spot first, then act. */
-    const go = station(g.action, layout)
+    const go = station(g.action, g.selected, layout)
     const dx = go.p[0] - root.current.position.x, dz = go.p[1] - root.current.position.z
     const dist = Math.hypot(dx, dz)
     const walking = dist > 0.04
     if (walking) {
-      const step = Math.min(dist, (still ? 50 : 1.9) * dt)
+      const step = Math.min(dist, (still ? 50 : 2.3) * dt)
       root.current.position.x += (dx / dist) * step
       root.current.position.z += (dz / dist) * step
       s.walk += dt * 11
     } else {
       s.t += dt
     }
+    // Up on the podium, or down on the stage, with a little hop at the edge.
+    const off = Math.hypot(root.current.position.x - layout.podium[0], root.current.position.z - layout.podium[1])
+    const ground = off < PODIUM.r + 0.08 ? PODIUM.h : 0
+    s.floor = still ? ground : damp(s.floor, ground, 13, dt)
+    root.current.position.y = s.floor
+    actor.x = root.current.position.x; actor.y = s.floor; actor.z = root.current.position.z
+    actor.arrived = !walking
+    actor.held = !walking && s.t > 0.12 ? HELD[g.action] ?? null : null
     const wantYaw = walking ? Math.atan2(dx, dz) * 0.8 : go.yaw
     s.yaw = damp(s.yaw, wantYaw, 9, dt)
     root.current.rotation.y = s.yaw
@@ -327,7 +337,6 @@ export function Character({ layout, still }: { layout: Layout; still: boolean })
       if (!mine) continue
       o.scale.setScalar(s.propK * (name === 'umbrella' ? 1.35 : name === 'megaphone' ? 1.1 : 1))
       if (name === 'pencil') { o.position.set(s.r.x + 0.02, s.r.y - 0.06, s.r.z + 0.05); o.rotation.set(-0.5, 0, 0.5) }
-      else if (name === 'laptop' && g.action === 'idle') { o.position.set(0.41, 0.3, 0.08); o.rotation.set(0, Math.PI / 2, Math.PI / 2 - 0.1) }
       else if (p.at && p.prop === s.prop) { o.position.set(...p.at); o.rotation.set(...p.rot!) }
       else if (name === 'spray') { o.position.set(s.r.x, s.r.y - 0.28, s.r.z + 0.1); o.rotation.set(-0.25, -0.5, 0) }
       else if (name === 'megaphone') { o.position.set(s.r.x + 0.03, s.r.y + 0.06, s.r.z + 0.16); o.rotation.set(-0.12, -0.3, 0) }
@@ -381,7 +390,7 @@ export function Character({ layout, still }: { layout: Layout; still: boolean })
 
   return (
     <group
-      ref={root} position={[0, 0, 0.7]}
+      ref={root} position={[layout.podium[0], PODIUM.h, layout.podium[1]]} scale={actor.k}
       onClick={(e) => { e.stopPropagation(); const s = useStore.getState(); if (s.selected) s.select(null); s.playRandom() }}
       onPointerOver={(e) => { e.stopPropagation(); document.body.style.cursor = 'pointer' }}
       onPointerOut={() => { document.body.style.cursor = '' }}

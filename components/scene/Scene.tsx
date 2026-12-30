@@ -5,12 +5,12 @@ import { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { allTested, useStore } from '@/lib/store'
 import { Character } from './Character'
-import { HELD, Items, TALL, WIDE, type Layout } from './items'
+import { actor, Items, PODIUM, TALL, WIDE, type Layout } from './items'
 import { Cyl, damp, Lathe, Mat, textGeo, Tone, Txt, type Mix, type V3 } from './kit'
 import { Bug } from './props'
 
 const YELLOW: Mix = { value: 0 }
-const isTall = (w: number, h: number) => w / h < 0.95
+const isTall = (w: number, h: number) => w / h < 1.1
 
 function Stage({ tall }: { tall: boolean }) {
   const R = tall ? 3.1 : 5.25
@@ -37,16 +37,27 @@ function Stage({ tall }: { tall: boolean }) {
       </group>
       {tall ? (
         <group position={[0, 0, -1.7]}>
-          <Txt text="THI CHAU" cap={1.3} depth={0.34} bevel={0.07} c="#fffef4" r={0.7} position={[0, 3.75, 0]} />
-          {[-2.05, -0.95, 0.75, 2.05].map((x) => <Cyl key={x} a={[0.012, 0.012, 6]} position={[x, 7.8, 0.15]} c="#fffef4" />)}
+          <Txt text="THI CHAU" cap={1.3} depth={0.34} bevel={0.07} c="#fffef4" r={0.7} position={[0, 4.35, 0]} />
+          {[-2.05, -0.95, 0.75, 2.05].map((x) => <Cyl key={x} a={[0.012, 0.012, 6]} position={[x, 8.4, 0.15]} c="#fffef4" />)}
         </group>
       ) : (
         <group position={[0, 0, -2]}>
           <Lathe c="#dcae5e" r={0.8} seg={80} pts={[[0.001, 0], [4.35, 0], [4.35, 0.62], [4.28, 0.7], [0.001, 0.7]]} scale={[1, 1, 0.42]} />
-          <Txt text="THI" cap={1.95} depth={0.42} bevel={0.09} c="#fffef4" r={0.7} position={[-2.42, 0.76, 0.1]} />
-          <Txt text="CHAU" cap={1.95} depth={0.42} bevel={0.09} c="#fffef4" r={0.7} position={[2.45, 0.76, 0.1]} />
+          <Txt text="THI" cap={1.95} depth={0.42} bevel={0.09} c="#fffef4" r={0.7} position={[-2.55, 0.76, 0.1]} />
+          <Txt text="CHAU" cap={1.95} depth={0.42} bevel={0.09} c="#fffef4" r={0.7} position={[2.6, 0.76, 0.1]} />
         </group>
       )}
+    </Tone>
+  )
+}
+
+function Podium({ at }: { at: [number, number] }) {
+  const { r, h } = PODIUM
+  return (
+    <Tone mix={YELLOW}>
+      <group position={[at[0], 0, at[1]]}>
+        <Lathe c="#fff4cf" r={0.75} seg={72} pts={[[0.001, 0], [r + 0.08, 0], [r + 0.1, 0.03], [r + 0.1, 0.08], [r + 0.07, 0.11], [r, 0.12], [r, h - 0.04], [r - 0.04, h], [0.001, h]]} />
+      </group>
     </Tone>
   )
 }
@@ -76,7 +87,7 @@ function FlyingBug({ layout, still }: { layout: Layout; still: boolean }) {
   const wings = useRef<THREE.Group>(null)
   const mist = useRef<THREE.Group>(null)
   const st = useRef({ t: 0, dead: 0, vy: 0, spray: 0 })
-  const near = useMemo(() => new THREE.Vector3(-1.15, 2.05, 2.05), [])
+  const near = useMemo(() => new THREE.Vector3(), [])
   const want = useMemo(() => new THREE.Vector3(), [])
   const wide = layout === WIDE
   const kill = () => {
@@ -88,19 +99,22 @@ function FlyingBug({ layout, still }: { layout: Layout; still: boolean }) {
   useFrame((_, raw) => {
     const dt = Math.min(raw, 0.05), s = st.current
     if (!g.current || !mist.current) return
-    const spraying = useStore.getState().action === 'spray'
+    const spraying = useStore.getState().action === 'spray' && actor.arrived
     s.t += dt
+    near.set(actor.x - 1.15 * actor.k, actor.y + 2.05 * actor.k, actor.z + 1.35 * actor.k)
+    mist.current.position.set(actor.x, actor.y, actor.z)
+    mist.current.scale.setScalar(actor.k)
     s.spray = spraying ? s.spray + dt : 0
     if (s.dead > 0) {
       s.dead -= dt
       s.vy -= 9 * dt
       g.current.position.y = Math.max(0.1, g.current.position.y + s.vy * dt)
       g.current.rotation.x = damp(g.current.rotation.x, Math.PI, 6, dt)
-      if (s.dead <= 0) g.current.position.set(wide ? 6 : 3.4, 4.5, -1)
+      if (s.dead <= 0) g.current.position.set(wide ? 6 : 3.4, 5, -1)
     } else {
       const t = still ? 1 : s.t
       if (spraying) want.copy(near).add({ x: Math.sin(t * 3) * 0.12, y: Math.sin(t * 5) * 0.08, z: 0 } as THREE.Vector3)
-      else want.set(Math.sin(t * 0.5) * (wide ? 3.6 : 2), 3.2 + Math.sin(t * 1.3) * 0.35, 1.2 + Math.cos(t * 0.5) * 1)
+      else want.set(Math.sin(t * 0.5) * (wide ? 3.6 : 2), 4.15 + Math.sin(t * 1.3) * 0.25, 1.2 + Math.cos(t * 0.5) * 1)
       const px = g.current.position.x, pz = g.current.position.z
       g.current.position.set(damp(px, want.x, 2.4, dt), damp(g.current.position.y, want.y, 2.4, dt), damp(pz, want.z, 2.4, dt))
       if (Math.hypot(g.current.position.x - px, g.current.position.z - pz) > 0.001)
@@ -109,17 +123,17 @@ function FlyingBug({ layout, still }: { layout: Layout; still: boolean }) {
       if (s.spray > 2 && g.current.position.distanceTo(near) < 0.6) kill()
     }
     if (wings.current) wings.current.children.forEach((w, i) => { w.rotation.z = (i ? -1 : 1) * (s.dead > 0 ? 0.2 : 0.35 + Math.sin(s.t * 60) * 0.5) })
-    const puff = s.spray > 0.7 && s.spray % 1.5 < 0.95
+    const puff = s.spray > 0.7 && s.spray % 1.5 < 1.1
     mist.current.children.forEach((m, i) => {
       const q = (s.t * 1.7 + i / 16) % 1
       m.visible = puff
-      m.position.set(-0.5 - q * 0.85 + Math.sin(i * 7) * q * 0.22, 1.8 + q * 0.22 + Math.cos(i * 5) * q * 0.22, 1.5 + q * 0.75)
+      m.position.set(-0.5 - q * 0.85 + Math.sin(i * 7) * q * 0.22, 1.8 + q * 0.22 + Math.cos(i * 5) * q * 0.22, 0.8 + q * 0.75)
       m.scale.setScalar(0.015 + q * 0.06)
     })
   })
   return (
     <>
-      <group ref={g} position={[wide ? 3 : 1.6, 3.2, 1]}
+      <group ref={g} position={[wide ? 3 : 1.6, 4.2, 1]}
         onClick={(e) => { e.stopPropagation(); kill() }}
         onPointerOver={() => { document.body.style.cursor = 'pointer' }} onPointerOut={() => { document.body.style.cursor = '' }}>
         <group scale={1.25}>
@@ -144,15 +158,16 @@ function Rain() {
   const t = useRef(0)
   useFrame((_, dt) => {
     if (!g.current) return
-    const on = useStore.getState().action === 'umbrella'
+    const on = useStore.getState().action === 'umbrella' && actor.arrived
     t.current = on ? t.current + dt : 0
     g.current.visible = t.current > 0.5
+    g.current.position.set(actor.x, 0, actor.z - 0.7)
     g.current.children.forEach((c, i) => {
       const a = i * 2.4, r = 0.35 + ((i * 0.37) % 1) * 1.5
       const q = (t.current * 0.75 + ((i * 0.61) % 1)) % 1
       const x = Math.sin(a) * r - 0.35, z = 0.9 + Math.cos(a) * r
-      const covered = Math.hypot(x + 0.35, z - 1.1) < 0.95
-      c.position.set(x, 5.1 - q * (covered ? 1.3 : 5), z)
+      const covered = Math.hypot(x + 0.35, z - 1.1) < 1.1
+      c.position.set(x, 5.6 - q * (covered ? 1.4 : 5.5), z)
     })
   })
   return (
@@ -217,18 +232,17 @@ function Rig({ layout, tall, still }: { layout: Layout; tall: boolean; still: bo
     const { selected } = useStore.getState()
     const desktop = size.width >= 820
     const panelW = selected && desktop ? Math.min(440, size.width * 0.42) + 24 : 0
-    const panelH = selected && !desktop ? size.height * 0.5 : 118
+    const panelH = selected && !desktop ? size.height * 0.5 : 144
     const w = size.width - panelW, h = size.height - panelH
     const tan = Math.tan(THREE.MathUtils.degToRad(cam.fov / 2))
     // Size of the picture to fit, in world units
-    let W = tall ? 6 : 11.8, H = tall ? 7.6 : 6.15
-    goal.set(0, tall ? 2.35 : 0.62, 0)
+    let W = tall ? 6.5 : 12.6, H = tall ? 8.6 : 7.3
+    goal.set(0, tall ? 2.9 : 1.45, 0)
     if (selected) {
-      const p = layout[selected].p
-      W = selected === 'sign' ? (tall ? 5.4 : 7.4) : tall ? 4.4 : 6; H = tall ? 4 : 4.6
-      // Things she carries are used at centre stage; for the rest she walks over.
-      const carried = Object.values(HELD).includes(selected) || selected === 'books'
-      goal.set(p[0] * (carried ? 0.08 : selected === 'sign' ? 0.44 : 0.55), 1.45, p[2] * 0.3 + 0.35)
+      // She walks over to the item, so frame the two of them together.
+      const p = layout[selected].p, [x, z] = layout.stand[selected]
+      W = (tall ? 4.2 : 5.4) + Math.abs(p[0] - x) * 0.7; H = tall ? 4.6 : 5.3
+      goal.set((p[0] + x) / 2, 1.75, (p[2] + z) / 2 * 0.6)
     }
     const dist = Math.max((H / 2 / tan) * (size.height / h), (W / 2 / tan) * (size.height / w))
     const k = still ? 60 : 3.2
@@ -275,6 +289,7 @@ function World({ still }: { still: boolean }) {
         <planeGeometry args={[60, 60]} /><shadowMaterial color="#9a5c00" opacity={0.34} />
       </mesh>
       <Stage tall={tall} />
+      <Podium at={layout.podium} />
       {!tall && <><StudioLight p={[-6, -0.55, -0.9]} r={0.95} /><StudioLight p={[6, -0.55, -0.9]} r={-0.95} /></>}
       <Items layout={layout} />
       <Character layout={layout} still={still} />

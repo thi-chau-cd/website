@@ -2,42 +2,69 @@
 import { useMemo, useRef, type ReactNode } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
-import type { ItemId } from '@/lib/content'
+import type { Action, ItemId } from '@/lib/content'
 import { useStore } from '@/lib/store'
 import { Ball, Box, Cyl, damp, Lathe, Tone, Torus, Tube, Txt, type Mix, type V3 } from './kit'
 import { Clipboard, Coffee, Laptop, Megaphone, SprayCan, Umbrella } from './props'
 
 export type Place = { p: V3; r?: number; s?: number }
-export type Layout = Record<ItemId, Place>
+/** Where she stands to use an item: x, z and which way she turns. */
+export type Spot = [number, number, number]
+export type Layout = Record<ItemId, Place> & { stand: Record<ItemId, Spot>; podium: [number, number] }
+export const PODIUM = { r: 0.86, h: 0.26 }
+
+/** Puts something on the desk top, wherever the desk stands. */
+function onDesk(desk: Place, x: number, z: number, r = 0, s = 1): Place {
+  const k = desk.s ?? 1, a = desk.r ?? 0
+  return {
+    p: [desk.p[0] + (Math.cos(a) * x + Math.sin(a) * z) * k, 0.92 * k, desk.p[2] + (Math.cos(a) * z - Math.sin(a) * x) * k],
+    r: a + r, s: s * k,
+  }
+}
+const deskSet = (desk: Place) => ({
+  desk,
+  books: onDesk(desk, -0.93, 0.08, 0.15, 0.7),
+  laptop: onDesk(desk, -0.2, 0.2, 0.05, 1),
+  spray: onDesk(desk, 0.42, 0.16, 0, 0.85),
+})
 
 export const WIDE: Layout = {
-  sign: { p: [-4.35, 0, 0.35], r: 0.3 },
-  desk: { p: [-2.75, 0, 0.75], r: 0.22 },
-  laptop: { p: [-2.95, 0.93, 0.85], r: 0.22 },
-  megaphone: { p: [-2.35, 0, 2.55], r: 0.5 },
-  bowl: { p: [-0.95, 0, 2.95] },
-  books: { p: [0.75, 0, 3.05], r: -0.3 },
-  spray: { p: [1.95, 0, 2.6], r: -0.25 },
-  checklist: { p: [2.75, 0, 1.5], r: -0.3 },
-  server: { p: [2.6, 0, -0.1], r: -0.35 },
-  umbrella: { p: [4.15, 0, 0.75], r: -0.4 },
+  ...deskSet({ p: [-2.75, 0, 0.5], r: 0.16 }),
+  sign: { p: [-4.5, 0, 1.55], r: 0.35 },
+  megaphone: { p: [-3, 0, 2.95], r: 0.5 },
+  bowl: { p: [-1.45, 0, 3.05] },
+  checklist: { p: [1.75, 0, 2.65], r: -0.25 },
+  server: { p: [2.75, 0, 0.1], r: -0.35 },
+  umbrella: { p: [4.2, 0, 0.95], r: -0.4 },
+  podium: [0, 0.85],
+  stand: {
+    desk: [-1.25, 1.95, -0.12], laptop: [-1.25, 1.95, -0.05], books: [-1.25, 1.95, 0], spray: [-1.25, 1.95, 0],
+    sign: [-3.1, 2, -0.05], megaphone: [-2, 2.3, 0.05], bowl: [-1.45, 1.75, 0], checklist: [0.6, 2.35, 0.05],
+    server: [1.4, 0.85, 1.3], umbrella: [2.9, 1.8, 0],
+  },
 }
 export const TALL: Layout = {
-  sign: { p: [-1.95, 0, -0.75], r: 0.25 },
-  desk: { p: [-1.75, 0, 0.75], r: 0.35, s: 0.85 },
-  laptop: { p: [-1.86, 0.79, 0.84], r: 0.35, s: 0.85 },
-  megaphone: { p: [-1.75, 0, 2.15], r: 0.5 },
-  bowl: { p: [-0.75, 0, 2.55] },
-  books: { p: [0.3, 0, 2.75], r: -0.2 },
-  spray: { p: [1.2, 0, 2.3], r: -0.25 },
-  checklist: { p: [1.95, 0, 1.65], r: -0.45, s: 0.9 },
-  server: { p: [1.75, 0, -0.35], r: -0.35 },
-  umbrella: { p: [2.35, 0, 0.6], r: -0.4, s: 0.72 },
+  ...deskSet({ p: [-1.7, 0, 0.45], r: 0.3, s: 0.72 }),
+  sign: { p: [-1.95, 0, -1.15], r: 0.25 },
+  megaphone: { p: [-2, 0, 1.85], r: 0.5, s: 0.85 },
+  bowl: { p: [-0.75, 0, 2.55], s: 0.9 },
+  checklist: { p: [1.15, 0, 2.4], r: -0.3, s: 0.9 },
+  server: { p: [1.95, 0, -0.35], r: -0.35 },
+  umbrella: { p: [2.35, 0, 1.05], r: -0.4, s: 0.72 },
+  podium: [0, 0.2],
+  stand: {
+    desk: [-0.75, 1.6, -0.1], laptop: [-0.75, 1.6, 0], books: [-0.75, 1.6, 0], spray: [-0.75, 1.6, 0],
+    sign: [-1.5, 1.35, 0.1], megaphone: [-1, 1.7, 0.1], bowl: [-0.75, 1.4, 0], checklist: [0.2, 1.75, 0.05],
+    server: [0.75, 0.85, 1.35], umbrella: [1.2, 1.5, 0],
+  },
 }
 
-/** Which item leaves the platform while she is holding it. */
-export const HELD: Partial<Record<string, ItemId>> = {
-  work: 'laptop', idle: 'laptop', wave: 'laptop', spray: 'spray', shout: 'megaphone', checklist: 'checklist', umbrella: 'umbrella',
+/** The character writes this every frame; the scenery reads it. */
+export const actor = { x: 0, y: PODIUM.h, z: 0, k: 1.16, held: null as ItemId | null, arrived: false }
+
+/** Which item leaves its place while she is holding it. */
+export const HELD: Partial<Record<Action, ItemId>> = {
+  work: 'laptop', spray: 'spray', shout: 'megaphone', checklist: 'checklist', umbrella: 'umbrella',
 }
 
 function Pick({ id, place, children, hit }: { id: ItemId; place: Place; children: ReactNode; hit: { a: V3; p: V3 } }) {
@@ -53,7 +80,7 @@ function Pick({ id, place, children, hit }: { id: ItemId; place: Place; children
     const next = damp(mix.value, on ? 1 : 0, 7, d)
     mix.value = Math.abs(next - (on ? 1 : 0)) < 0.002 ? (on ? 1 : 0) : next
     if (!g.current) return
-    const held = HELD[s.action] === id
+    const held = actor.held === id
     const target = held ? 0.0001 : (place.s ?? 1) * (s.hovered === id ? 1.07 : 1)
     const k = damp(g.current.scale.x, target, 12, d)
     g.current.scale.setScalar(k)
@@ -87,30 +114,30 @@ function Desk() {
   })
   return (
     <group>
-      <Box a={[1.75, 0.08, 0.85]} position={[0, 0.88, 0]} c="#c98a52" rad={0.03} />
-      {[[-0.78, 0.33], [-0.78, -0.33]].map(([x, z]) => (
+      <Box a={[2.6, 0.08, 1]} position={[0, 0.88, 0]} c="#c98a52" rad={0.03} />
+      {[[-1.18, 0.38], [-1.18, -0.38]].map(([x, z]) => (
         <Cyl key={z} a={[0.045, 0.03, 0.85]} position={[x, 0.43, z]} c="#8a5a33" />
       ))}
-      <Box a={[0.52, 0.8, 0.74]} position={[0.55, 0.44, 0]} c="#f2e3c0" rad={0.03} />
+      <Box a={[0.62, 0.8, 0.86]} position={[0.92, 0.44, 0]} c="#f2e3c0" rad={0.03} />
       <group ref={drawer}>
-        <Box a={[0.44, 0.22, 0.6]} position={[0.55, 0.68, 0.09]} c="#2a9d8f" rad={0.02} />
-        <Ball s={0.03} position={[0.55, 0.68, 0.41]} c="#fff6d8" />
+        <Box a={[0.54, 0.22, 0.6]} position={[0.92, 0.68, 0.15]} c="#2a9d8f" rad={0.02} />
+        <Ball s={0.03} position={[0.92, 0.68, 0.47]} c="#fff6d8" />
       </group>
       {[0.42, 0.16].map((y) => (
         <group key={y}>
-          <Box a={[0.44, 0.22, 0.04]} position={[0.55, y, 0.37]} c="#ef6a4a" rad={0.02} />
-          <Ball s={0.03} position={[0.55, y, 0.41]} c="#fff6d8" />
+          <Box a={[0.54, 0.22, 0.04]} position={[0.92, y, 0.43]} c="#ef6a4a" rad={0.02} />
+          <Ball s={0.03} position={[0.92, y, 0.47]} c="#fff6d8" />
         </group>
       ))}
-      <group position={[0.28, 0.92, 0.12]}><Coffee /></group>
+      <group position={[0.8, 0.92, 0.22]}><Coffee /></group>
       {/* desk lamp */}
-      <group position={[0.68, 0.92, -0.18]}>
+      <group position={[1.1, 0.92, -0.22]}>
         <Cyl a={[0.12, 0.13, 0.035]} position={[0, 0.02, 0]} c="#d6338a" />
         <Tube rad={0.016} c="#33201a" pts={[[0, 0.03, 0], [0.09, 0.28, 0], [0, 0.5, 0], [-0.12, 0.56, 0.05]]} />
         <Lathe c="#d6338a" side={THREE.DoubleSide} position={[-0.18, 0.45, 0.08]} rotation={[0.25, 0, -0.45]} pts={[[0.15, 0], [0.13, 0.07], [0.05, 0.14], [0.001, 0.15]]} />
       </group>
       {/* plant */}
-      <group position={[-0.74, 0.92, -0.22]}>
+      <group position={[-0.45, 0.92, -0.32]}>
         <Lathe c="#ef6a4a" pts={[[0, 0], [0.08, 0], [0.11, 0.16], [0.09, 0.16], [0, 0.14]]} />
         {[0, 1, 2, 3, 4, 5].map((i) => (
           <Ball key={i} s={[0.035, 0.14, 0.018]} c="#4d9a4a"
@@ -260,9 +287,9 @@ export function Items({ layout: L }: { layout: Layout }) {
   return (
     <>
       <Pick id="sign" place={L.sign} hit={{ a: [1.35, 1.9, 0.5], p: [0, 0.95, 0] }}><Sign /></Pick>
-      <Pick id="desk" place={L.desk} hit={{ a: [1.8, 1, 0.9], p: [0, 0.5, 0] }}><Desk /></Pick>
+      <Pick id="desk" place={L.desk} hit={{ a: [2.6, 0.92, 1], p: [0, 0.45, 0] }}><Desk /></Pick>
       <Pick id="laptop" place={L.laptop} hit={{ a: [0.7, 0.5, 0.5], p: [0, 0.25, -0.05] }}>
-        <group rotation={[0, 0.25, 0]}><Laptop /></group>
+        <Laptop />
       </Pick>
       <Pick id="megaphone" place={L.megaphone} hit={{ a: [0.7, 0.7, 0.8], p: [0, 0.3, 0] }}>
         <group position={[0, 0.17, 0]} rotation={[-0.35, 0.4, 0]} scale={1.2}><Megaphone /></group>
