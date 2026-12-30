@@ -65,14 +65,25 @@ function Clouds({ tall, still }: { tall: boolean; still: boolean }) {
   )
 }
 
+/** A heart lying flat, seen from above: the tip points at the visitor. */
+function heartGeo(k: number, h: number) {
+  const s = new THREE.Shape(), b = 0.045
+  s.moveTo(0, -1.12 * k)
+  s.bezierCurveTo(-0.3 * k, -0.78 * k, -1.24 * k, -0.4 * k, -1.24 * k, 0.28 * k)
+  s.bezierCurveTo(-1.24 * k, 1.06 * k, -0.2 * k, 1.3 * k, 0, 0.36 * k)
+  s.bezierCurveTo(0.2 * k, 1.3 * k, 1.24 * k, 1.06 * k, 1.24 * k, 0.28 * k)
+  s.bezierCurveTo(1.24 * k, -0.4 * k, 0.3 * k, -0.78 * k, 0, -1.12 * k)
+  const g = new THREE.ExtrudeGeometry(s, { depth: h - b, bevelEnabled: true, bevelSize: b, bevelThickness: b, bevelSegments: 6, curveSegments: 40 })
+  return g.rotateX(-Math.PI / 2)
+}
+const PINK: Mix = { value: 1 }
 function Podium({ at }: { at: [number, number] }) {
-  const { r, h } = PODIUM
+  const [top, base] = useMemo(() => [heartGeo(1, PODIUM.h), heartGeo(1.08, 0.1)], [])
   return (
-    <Tone mix={PLAIN}>
-      <group position={[at[0], 0, at[1]]}>
-        <Lathe c="#fff4cf" r={0.75} seg={72} pts={[[0.001, 0], [r + 0.08, 0], [r + 0.1, 0.03], [r + 0.1, 0.08], [r + 0.07, 0.11], [r, 0.12], [r, h - 0.04], [r - 0.04, h], [0.001, h]]} />
-      </group>
-    </Tone>
+    <group position={[at[0], 0, at[1]]}>
+      <Tone mix={PINK}><mesh geometry={base} castShadow receiveShadow><Mat c="#f7a8c4" r={0.6} /></mesh></Tone>
+      <Tone mix={PLAIN}><mesh geometry={top} castShadow receiveShadow><Mat c="#fff4cf" r={0.75} /></mesh></Tone>
+    </group>
   )
 }
 
