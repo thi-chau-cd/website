@@ -58,11 +58,6 @@ function pose(a: Action, t: number, line: number): Pose {
     case 'angry':
       return { ...rest, l: [0.36, 0.12, 0.1], r: [-0.36, 0.12, 0.1], head: [0.1, S(t * 14) * 0.05, 0], lean: [0.07, 0, 0], stomp: Math.max(0, S(t * 8)),
         face: { brow: -1, mouth: t % 2 > 1.1 ? 'open' : 'frown', size: 0.45, red: 1, open: 0.86 }, prop: null }
-    case 'bowl': {
-      if (line < 1) return { ...rest, l: [0.17, 0.74, 0.55], r: [-0.17, 0.74, 0.55], head: [0.28, 0, S(t * 5) * 0.05], lean: [0.12, 0, 0], drop: 0.1, face: { brow: 1, mouth: 'open', size: 0.4, lookY: -1 }, prop: null }
-      if (line < 2) return { ...rest, l: [0.2 + S(t * 6) * 0.05, 0.14, 0.56], r: [-0.2 - S(t * 6) * 0.05, 0.14, 0.56], head: [0.3, 0, 0], lean: [0.22, 0, 0], drop: 0.17, face: { mouth: 'flat', lookY: -1 }, prop: null }
-      return { ...rest, l: [0.66, 0.76, 0.38], r: [-0.66, 0.76, 0.38], hop: Math.abs(S(t * 6)) * 0.12, face: { mouth: 'grin', open: 0, brow: 0.6 }, prop: null }
-    }
     case 'spray': {
       const push = t % 1.5 < 0.9 ? 1 : 0
       return { ...rest, r: [-0.34, 0.6 + S(t * 3) * 0.03, 0.5 + push * 0.05], l: [0.38, 0.14, 0.1], head: [-0.08, -0.22, 0.04], lean: [0.02, -0.12, 0],
@@ -110,7 +105,7 @@ function pose(a: Action, t: number, line: number): Pose {
 }
 
 /** Her place on the podium, or the spot beside the thing she is about to use. */
-const USES: Partial<Record<Action, ItemId>> = { ...HELD, coffee: 'desk', read: 'books', steth: 'server', bowl: 'bowl', pilates: 'cadillac' }
+const USES: Partial<Record<Action, ItemId>> = { ...HELD, coffee: 'desk', read: 'books', steth: 'server', pilates: 'cadillac' }
 function station(a: Action, selected: ItemId | null, L: Layout): { p: [number, number]; yaw: number } {
   if (a === 'rage') return { p: chair(L.desk).beside, yaw: L.desk.r ?? 0 }
   const id = a === 'wave' && selected === 'sign' ? 'sign' : USES[a]

@@ -35,7 +35,6 @@ export const WIDE: Layout = {
   ...deskSet({ p: [-2.78, 0, 0.58], r: 0.16, s: 1.14 }),
   sign: { p: [-4.5, 0, 1.55], r: 0.35 },
   megaphone: { p: [-3, 0, 2.95], r: 0.5 },
-  bowl: { p: [-1.45, 0, 3.05] },
   checklist: { p: [1.75, 0, 2.65], r: -0.25 },
   server: { p: [2.75, 0, 0.1], r: -0.35 },
   shield: { p: [2.75, 1.75, 0.1], r: -0.35 },
@@ -43,7 +42,7 @@ export const WIDE: Layout = {
   podium: [0, 0.85],
   stand: {
     desk: [-1.25, 1.95, -0.12], laptop: [-1.25, 1.95, -0.05], books: [-1.25, 1.95, 0], spray: [-1.25, 1.95, 0],
-    sign: [-3.1, 2, -0.05], megaphone: [-2, 2.3, 0.05], bowl: [-1.45, 1.75, 0], checklist: [0.6, 2.35, 0.05],
+    sign: [-3.1, 2, -0.05], megaphone: [-2, 2.3, 0.05], checklist: [0.6, 2.35, 0.05],
     server: [1.4, 0.85, 1.3], shield: [1.35, 1.35, 0.1], cadillac: [0.55, -0.5, Math.PI / 2 - 0.2],
   },
 }
@@ -51,7 +50,6 @@ export const TALL: Layout = {
   ...deskSet({ p: [-1.64, 0, 0.5], r: 0.3, s: 0.82 }),
   sign: { p: [-1.95, 0, -1.2], r: 0.25, s: 1.32 },
   megaphone: { p: [-2, 0, 1.85], r: 0.5, s: 0.85 },
-  bowl: { p: [-0.75, 0, 2.55], s: 0.9 },
   checklist: { p: [1.15, 0, 2.4], r: -0.3, s: 0.9 },
   server: { p: [1.95, 0, -0.35], r: -0.35 },
   shield: { p: [1.95, 1.75, -0.35], r: -0.35 },
@@ -59,7 +57,7 @@ export const TALL: Layout = {
   podium: [0, 0.2],
   stand: {
     desk: [-0.75, 1.6, -0.1], laptop: [-0.75, 1.6, 0], books: [-0.75, 1.6, 0], spray: [-0.75, 1.6, 0],
-    sign: [-0.35, 1.45, -0.1], megaphone: [-1, 1.7, 0.1], bowl: [-0.75, 1.4, 0], checklist: [0.2, 1.75, 0.05],
+    sign: [-0.35, 1.45, -0.1], megaphone: [-1, 1.7, 0.1], checklist: [0.2, 1.75, 0.05],
     server: [0.75, 0.85, 1.35], shield: [0.6, 1.3, 0.1], cadillac: [0.4, -0.5, Math.PI / 2 - 0.2],
   },
 }
@@ -314,64 +312,6 @@ function Sign({ still }: { still: boolean }) {
   )
 }
 
-/* The rice bowl: five shards that slide home, then gold seams (kintsugi). */
-const BOWL: [number, number][] = [[0.02, 0.07], [0.16, 0.08], [0.31, 0.17], [0.41, 0.33], [0.45, 0.48], [0.425, 0.48], [0.38, 0.33], [0.28, 0.2], [0.14, 0.12], [0.02, 0.11]]
-const CUTS = [0, 1.05, 2.4, 3.35, 4.7, Math.PI * 2]
-const SCATTER: { p: V3; r: V3 }[] = [
-  { p: [0.24, 0.0, 0.2], r: [0.5, 0.2, -0.6] },
-  { p: [0.3, 0.02, -0.14], r: [-0.5, -0.3, -0.7] },
-  { p: [0, 0, 0], r: [0, 0, 0] },
-  { p: [-0.06, 0, 0], r: [0, 0.05, 0.1] },
-  { p: [-0.26, 0.04, 0.32], r: [0.85, 0.2, 0.5] },
-]
-function Bowl() {
-  const parts = useRef<(THREE.Group | null)[]>([])
-  const seams = useRef<THREE.Group>(null)
-  const rice = useRef<THREE.Group>(null)
-  const k = useRef(0)
-  useFrame((_, dt) => {
-    const s = useStore.getState()
-    const fix = s.selected === 'bowl' ? s.line >= 1 : !!s.tested.bowl
-    k.current = damp(k.current, fix ? 1 : 0, 2.6, Math.min(dt, 0.05))
-    parts.current.forEach((g, i) => {
-      if (!g) return
-      const q = 1 - k.current
-      const { p, r } = SCATTER[i]
-      g.position.set(p[0] * q, p[1] * q + Math.sin(k.current * Math.PI) * 0.14 * (i % 2 ? 1 : 0.5), p[2] * q)
-      g.rotation.set(r[0] * q, r[1] * q, r[2] * q)
-    })
-    const done = THREE.MathUtils.smoothstep(k.current, 0.86, 0.99)
-    if (seams.current) { seams.current.visible = done > 0.01; seams.current.scale.setScalar(0.96 + done * 0.045) }
-    if (rice.current) { rice.current.visible = done > 0.01; rice.current.scale.setScalar(Math.max(done, 0.01)) }
-  })
-  return (
-    <group>
-      <Lathe c="#fff1c4" r={0.25} pts={[[0.14, 0], [0.17, 0], [0.16, 0.085], [0.02, 0.09]]} />
-      {SCATTER.map((_, i) => (
-        <group key={i} ref={(g) => { parts.current[i] = g }}>
-          <Lathe pts={BOWL} from={CUTS[i]} len={CUTS[i + 1] - CUTS[i]} seg={12} c="#fff1c4" r={0.25} side={THREE.DoubleSide} />
-          <Lathe pts={[[0.452, 0.43], [0.463, 0.47]]} from={CUTS[i]} len={CUTS[i + 1] - CUTS[i]} seg={12} c="#2a6fb0" side={THREE.DoubleSide} />
-          <Lathe pts={[[0.345, 0.215], [0.39, 0.275]]} from={CUTS[i]} len={CUTS[i + 1] - CUTS[i]} seg={12} c="#d6338a" side={THREE.DoubleSide} />
-        </group>
-      ))}
-      <group ref={seams} visible={false}>
-        {CUTS.slice(0, 5).map((a, i) => (
-          <Tube key={i} rad={0.011} c="#e0a21a" m={0.7} r={0.25} glow="#c98500" glowK={0.35}
-            pts={BOWL.slice(1, 5).map(([x, y], j) => [Math.sin(a + (j % 2 ? 0.03 : 0)) * x, y, Math.cos(a + (j % 2 ? 0.03 : 0)) * x] as V3)} />
-        ))}
-      </group>
-      <group ref={rice} visible={false} position={[0, 0.4, 0]}>
-        <Ball s={[0.38, 0.2, 0.38]} c="#fff1c4" r={0.9} />
-        <Ball s={0.045} position={[0.1, 0.19, 0.08]} c="#e8563f" />
-      </group>
-      <group position={[0.62, 0.03, 0.05]} rotation={[0, 0.5, 0]}>
-        <Cyl a={[0.014, 0.02, 0.8]} rotation={[Math.PI / 2, 0, 0]} c="#7d3b24" />
-        <Cyl a={[0.014, 0.02, 0.8]} position={[0.07, 0, 0.02]} rotation={[Math.PI / 2, 0, 0.12]} c="#7d3b24" />
-      </group>
-    </group>
-  )
-}
-
 const ECG = [0, 0, 0.1, 0, 0, -0.25, 1, -0.5, 0, 0, 0.22, 0.1, 0, 0]
 function Server() {
   const leds = useRef<THREE.Group>(null)
@@ -441,7 +381,6 @@ export function Items({ layout: L, still }: { layout: Layout; still: boolean }) 
       <Pick id="megaphone" place={L.megaphone} hit={{ a: [0.7, 0.7, 0.8], p: [0, 0.3, 0] }}>
         <group position={[0, 0.17, 0]} rotation={[-0.35, 0.4, 0]} scale={1.2}><Megaphone /></group>
       </Pick>
-      <Pick id="bowl" place={L.bowl} hit={{ a: [1.3, 0.75, 1], p: [0, 0.35, 0] }}><Bowl /></Pick>
       <Pick id="books" place={L.books} hit={{ a: [0.75, 0.95, 0.65], p: [0, 0.45, 0] }}><Books /></Pick>
       <Pick id="spray" place={L.spray} hit={{ a: [0.55, 0.95, 0.55], p: [0, 0.45, 0] }}><group scale={1.25}><SprayCan /></group></Pick>
       <Pick id="checklist" place={L.checklist} hit={{ a: [0.65, 0.95, 0.5], p: [0, 0.45, 0] }}>

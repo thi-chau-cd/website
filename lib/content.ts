@@ -1,10 +1,10 @@
 // Everything the site says lives here. Edit this file to change the words.
 export type ItemId =
-  | 'laptop' | 'desk' | 'sign' | 'bowl' | 'spray'
+  | 'laptop' | 'desk' | 'sign' | 'spray'
   | 'server' | 'checklist' | 'shield' | 'megaphone' | 'books' | 'cadillac'
 
 export type Action =
-  | 'idle' | 'wave' | 'work' | 'coffee' | 'yawn' | 'angry' | 'bowl' | 'spray'
+  | 'idle' | 'wave' | 'work' | 'coffee' | 'yawn' | 'angry' | 'spray'
   | 'steth' | 'checklist' | 'shield' | 'shout' | 'read' | 'pilates' | 'rage'
 
 export const me = {
@@ -158,10 +158,6 @@ export const items: Item[] = [
     ],
   },
   {
-    id: 'bowl', name: 'Broken bowl', action: 'bowl', title: 'The broken rice bowl',
-    lead: 'In Vietnam your rice bowl is your livelihood. When something breaks, I find every piece, work out why it fell, and put it back together stronger, with the repair left visible.',
-  },
-  {
     id: 'sign', name: 'Job sign', action: 'wave', title: 'Open to work', kind: 'contact',
     lead: 'Looking for someone who cares whether it really works? Write to me.',
   },
@@ -177,7 +173,6 @@ export const lines: Record<Action, string[]> = {
   coffee: ['Phin coffee. Slow drip, no hotfix.', 'Okay. Now I can read the spec.'],
   yawn: ['Yaaawn…', 'Regression ran all night.'],
   angry: ['“Works on my machine”?!', 'Who deployed on Friday?'],
-  bowl: ['My rice bowl!', 'Root cause: gravity.', 'Fixed. Stronger than before.'],
   spray: ['Got you!', 'Won’t fix? I will.'],
   steth: ['Breathe in…', 'Hmm. Sounds like a 500.', 'Heartbeat: 200 OK.'],
   checklist: ['Happy path… check.', 'Empty, null, emoji… check.', 'February 29… check.'],

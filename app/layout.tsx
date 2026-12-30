@@ -6,7 +6,7 @@ import type { Metadata, Viewport } from 'next'
 
 export const metadata: Metadata = {
   title: 'Thi Chau, Senior QA Engineer',
-  description: 'An interactive 3D portfolio. Click the laptop, the server, the broken rice bowl and the bug spray to see how Thi Chau tests software.',
+  description: 'An interactive 3D portfolio. Click the laptop, the server, the shield and the bug spray to see how Thi Chau tests software.',
 }
 export const viewport: Viewport = { themeColor: '#b9e1f6', width: 'device-width', initialScale: 1, viewportFit: 'cover' }
 
