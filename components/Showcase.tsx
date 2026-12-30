@@ -125,7 +125,7 @@ export function Showcase({ demo }: { demo?: boolean }) {
         <nav aria-label="Site">
           <button onClick={toggleLights}>Lights: {lights ? 'on' : 'off'}</button>
           {!demo && <a href="/resume">Text résumé</a>}
-          <a href={me.github}>GitHub</a>
+          <a href={me.linkedin}>LinkedIn</a>
         </nav>
       </header>
 

@@ -1,7 +1,7 @@
 'use client'
 // Objects that can sit on the platform or be held by the character.
 import * as THREE from 'three'
-import { Ball, Box, Cyl, Lathe, Mat, Torus, Tube, Txt } from './kit'
+import { Ball, Box, Cyl, Lathe, Mat, Tone, Torus, Tube, Txt, type Mix } from './kit'
 
 export function Bug({ color = '#d6338a' }: { color?: string }) {
   return (
@@ -136,17 +136,19 @@ export function OpenBook() {
   )
 }
 
-/** Vietnamese phin filter on a glass. Origin: base. */
+/** A pink QA mug with a Vietnamese phin filter on top. It is pink from the start, tested or not. Origin: base. */
+const PINK: Mix = { value: 1 }
 export function Coffee() {
   return (
-    <group>
-      <Cyl a={[0.085, 0.07, 0.16]} position={[0, 0.08, 0]} c="#6b3a1e" r={0.2} />
-      <Cyl a={[0.074, 0.071, 0.045]} position={[0, 0.024, 0]} c="#f3dfb4" r={0.25} />
-      <Cyl a={[0.12, 0.12, 0.012]} position={[0, 0.168, 0]} c="#cfd5da" m={0.7} r={0.28} />
-      <Cyl a={[0.08, 0.075, 0.09]} position={[0, 0.22, 0]} c="#cfd5da" m={0.7} r={0.28} />
-      <Cyl a={[0.088, 0.088, 0.012]} position={[0, 0.27, 0]} c="#cfd5da" m={0.7} r={0.28} />
-      <Ball s={0.018} position={[0, 0.288, 0]} c="#33201a" />
-    </group>
+    <Tone mix={PINK}>
+      <Lathe c="#ff6fae" r={0.3} side={THREE.DoubleSide} pts={[[0.001, 0], [0.095, 0], [0.108, 0.012], [0.124, 0.12], [0.128, 0.235], [0.118, 0.238], [0.112, 0.12], [0.001, 0.06]]} />
+      <Torus a={[0.066, 0.017]} position={[0.142, 0.122, 0]} scale={[0.85, 1.1, 1]} c="#ff6fae" r={0.3} />
+      <Txt text="QA" cap={0.105} depth={0.014} bevel={0.003} c="#ffffff" position={[0, 0.07, 0.114]} />
+      <Cyl a={[0.142, 0.142, 0.014]} position={[0, 0.247, 0]} c="#e9eef2" m={0.6} r={0.28} />
+      <Cyl a={[0.088, 0.082, 0.08]} position={[0, 0.294, 0]} c="#e9eef2" m={0.6} r={0.28} />
+      <Cyl a={[0.096, 0.096, 0.013]} position={[0, 0.34, 0]} c="#e9eef2" m={0.6} r={0.28} />
+      <Ball s={0.02} position={[0, 0.36, 0]} c="#ff6fae" />
+    </Tone>
   )
 }
 

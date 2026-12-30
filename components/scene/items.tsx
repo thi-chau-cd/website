@@ -219,7 +219,7 @@ function Sign({ still }: { still: boolean }) {
         <Tone mix={LOUD}>
           <Box a={[1.18, 0.72, 0.02]} position={[0, -0.4, 0.036]} c="#fffef8" rad={0.04} />
           <Txt text="OPEN" cap={0.29} depth={0.035} bevel={0.014} c="#d3126f" position={[0, -0.355, 0.045]} />
-          <Txt text="TO WORK" cap={0.215} depth={0.035} bevel={0.012} c="#2a120c" position={[0, -0.69, 0.045]} />
+          <Txt text="TO WORK" cap={0.215} depth={0.035} bevel={0.012} c="#d3126f" position={[0, -0.69, 0.045]} />
         </Tone>
         <Sparkle still={still} />
       </group>
