@@ -43,6 +43,7 @@ test('text résumé works, and nothing scrolls sideways', async ({ page }) => {
   await page.goto('/resume')
   await expect(page.getByRole('heading', { name: 'Experience' })).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
+  await expect(page.locator('a[href^="tel:"]')).toHaveCount(0) // the phone number stays private
 })
 
 test('now and then she sits down at the desk to test, and shouts', async ({ page }) => {

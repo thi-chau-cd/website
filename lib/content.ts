@@ -13,7 +13,6 @@ export const me = {
   role: 'Senior QA Engineer',
   city: 'Ho Chi Minh City, Vietnam',
   email: 'cdtruongthi@gmail.com',
-  phone: '0908183434',
   linkedin: 'https://www.linkedin.com/feed/foryou/',
   summary:
     'Senior QA engineer with 10+ years of testing across health insurance, regulated messaging and digital platforms. I test UI, APIs and databases, and I like proving complex business rules against the source data.',

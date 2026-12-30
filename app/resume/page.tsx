@@ -11,7 +11,6 @@ export default function Resume() {
       <p className="intro">{me.summary}</p>
       <dl className="reach">
         <div><dt>Email</dt><dd><a href={`mailto:${me.email}`}>{me.email}</a></dd></div>
-        <div><dt>Phone</dt><dd><a href={`tel:${me.phone}`}>{me.phone}</a></dd></div>
         <div><dt>City</dt><dd>{me.city}</dd></div>
       </dl>
       <h2>Experience</h2>

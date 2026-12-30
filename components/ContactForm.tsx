@@ -28,7 +28,6 @@ export function ContactForm({ demo }: { demo?: boolean }) {
     <>
       <dl className="reach">
         <div><dt>Email</dt><dd><a href={`mailto:${me.email}`}>{me.email}</a></dd></div>
-        <div><dt>Phone</dt><dd><a href={`tel:${me.phone}`}>{me.phone}</a></dd></div>
       </dl>
       {state === 'sent' ? (
         <p className="sent" role="status">Message saved. I will reply by email.</p>
