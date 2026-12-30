@@ -1,0 +1,284 @@
+'use client'
+import { useMemo, useRef, type ReactNode } from 'react'
+import { useFrame } from '@react-three/fiber'
+import * as THREE from 'three'
+import type { ItemId } from '@/lib/content'
+import { useStore } from '@/lib/store'
+import { Ball, Box, Cyl, damp, Lathe, Tone, Torus, Tube, Txt, type Mix, type V3 } from './kit'
+import { Clipboard, Coffee, Laptop, Megaphone, SprayCan, Umbrella } from './props'
+
+export type Place = { p: V3; r?: number; s?: number }
+export type Layout = Record<ItemId, Place>
+
+export const WIDE: Layout = {
+  sign: { p: [-4.35, 0, 0.35], r: 0.3 },
+  desk: { p: [-2.75, 0, 0.75], r: 0.22 },
+  laptop: { p: [-2.95, 0.93, 0.85], r: 0.22 },
+  megaphone: { p: [-2.35, 0, 2.55], r: 0.5 },
+  bowl: { p: [-0.95, 0, 2.95] },
+  books: { p: [0.75, 0, 3.05], r: -0.3 },
+  spray: { p: [1.95, 0, 2.6], r: -0.25 },
+  checklist: { p: [2.75, 0, 1.5], r: -0.3 },
+  server: { p: [2.6, 0, -0.1], r: -0.35 },
+  umbrella: { p: [4.15, 0, 0.75], r: -0.4 },
+}
+export const TALL: Layout = {
+  sign: { p: [-1.95, 0, -0.75], r: 0.25 },
+  desk: { p: [-1.75, 0, 0.75], r: 0.35, s: 0.85 },
+  laptop: { p: [-1.86, 0.79, 0.84], r: 0.35, s: 0.85 },
+  megaphone: { p: [-1.75, 0, 2.15], r: 0.5 },
+  bowl: { p: [-0.75, 0, 2.55] },
+  books: { p: [0.3, 0, 2.75], r: -0.2 },
+  spray: { p: [1.2, 0, 2.3], r: -0.25 },
+  checklist: { p: [1.95, 0, 1.65], r: -0.45, s: 0.9 },
+  server: { p: [1.75, 0, -0.35], r: -0.35 },
+  umbrella: { p: [2.35, 0, 0.6], r: -0.4, s: 0.72 },
+}
+
+/** Which item leaves the platform while she is holding it. */
+export const HELD: Partial<Record<string, ItemId>> = {
+  work: 'laptop', idle: 'laptop', wave: 'laptop', spray: 'spray', shout: 'megaphone', checklist: 'checklist', umbrella: 'umbrella',
+}
+
+function Pick({ id, place, children, hit }: { id: ItemId; place: Place; children: ReactNode; hit: { a: V3; p: V3 } }) {
+  const g = useRef<THREE.Group>(null)
+  const mix = useMemo<Mix>(() => ({ value: 0 }), [])
+  const select = useStore((s) => s.select)
+  const hover = useStore((s) => s.hover)
+  const down = useRef<[number, number]>([0, 0])
+  useFrame((_, dt) => {
+    const s = useStore.getState()
+    const on = s.tested[id] || s.hovered === id || s.selected === id
+    const d = Math.min(dt, 0.05)
+    const next = damp(mix.value, on ? 1 : 0, 7, d)
+    mix.value = Math.abs(next - (on ? 1 : 0)) < 0.002 ? (on ? 1 : 0) : next
+    if (!g.current) return
+    const held = HELD[s.action] === id
+    const target = held ? 0.0001 : (place.s ?? 1) * (s.hovered === id ? 1.07 : 1)
+    const k = damp(g.current.scale.x, target, 12, d)
+    g.current.scale.setScalar(k)
+    g.current.visible = k > 0.02
+  })
+  return (
+    <group position={place.p} rotation={[0, place.r ?? 0, 0]}>
+      <Tone mix={mix}><group ref={g}>{children}</group></Tone>
+      <mesh
+        position={hit.p} scale={place.s ?? 1}
+        onPointerOver={(e) => { e.stopPropagation(); hover(id) }}
+        onPointerOut={() => useStore.getState().hovered === id && hover(null)}
+        onPointerDown={(e) => { down.current = [e.clientX, e.clientY] }}
+        onClick={(e) => {
+          e.stopPropagation()
+          if (Math.hypot(e.clientX - down.current[0], e.clientY - down.current[1]) < 8) select(id)
+        }}
+      >
+        <boxGeometry args={hit.a} />
+        <meshBasicMaterial transparent opacity={0} depthWrite={false} colorWrite={false} />
+      </mesh>
+    </group>
+  )
+}
+
+function Desk() {
+  const drawer = useRef<THREE.Group>(null)
+  useFrame((_, dt) => {
+    const open = useStore.getState().selected === 'desk'
+    if (drawer.current) drawer.current.position.z = damp(drawer.current.position.z, open ? 0.3 : 0, 6, Math.min(dt, 0.05))
+  })
+  return (
+    <group>
+      <Box a={[1.75, 0.08, 0.85]} position={[0, 0.88, 0]} c="#c98a52" rad={0.03} />
+      {[[-0.78, 0.33], [-0.78, -0.33]].map(([x, z]) => (
+        <Cyl key={z} a={[0.045, 0.03, 0.85]} position={[x, 0.43, z]} c="#8a5a33" />
+      ))}
+      <Box a={[0.52, 0.8, 0.74]} position={[0.55, 0.44, 0]} c="#f2e3c0" rad={0.03} />
+      <group ref={drawer}>
+        <Box a={[0.44, 0.22, 0.6]} position={[0.55, 0.68, 0.09]} c="#2a9d8f" rad={0.02} />
+        <Ball s={0.03} position={[0.55, 0.68, 0.41]} c="#fff6d8" />
+      </group>
+      {[0.42, 0.16].map((y) => (
+        <group key={y}>
+          <Box a={[0.44, 0.22, 0.04]} position={[0.55, y, 0.37]} c="#ef6a4a" rad={0.02} />
+          <Ball s={0.03} position={[0.55, y, 0.41]} c="#fff6d8" />
+        </group>
+      ))}
+      <group position={[0.28, 0.92, 0.12]}><Coffee /></group>
+      {/* desk lamp */}
+      <group position={[0.68, 0.92, -0.18]}>
+        <Cyl a={[0.12, 0.13, 0.035]} position={[0, 0.02, 0]} c="#d6338a" />
+        <Tube rad={0.016} c="#33201a" pts={[[0, 0.03, 0], [0.09, 0.28, 0], [0, 0.5, 0], [-0.12, 0.56, 0.05]]} />
+        <Lathe c="#d6338a" side={THREE.DoubleSide} position={[-0.18, 0.45, 0.08]} rotation={[0.25, 0, -0.45]} pts={[[0.15, 0], [0.13, 0.07], [0.05, 0.14], [0.001, 0.15]]} />
+      </group>
+      {/* plant */}
+      <group position={[-0.74, 0.92, -0.22]}>
+        <Lathe c="#ef6a4a" pts={[[0, 0], [0.08, 0], [0.11, 0.16], [0.09, 0.16], [0, 0.14]]} />
+        {[0, 1, 2, 3, 4, 5].map((i) => (
+          <Ball key={i} s={[0.035, 0.14, 0.018]} c="#4d9a4a"
+            position={[Math.cos(i * 1.05) * 0.07, 0.27, Math.sin(i * 1.05) * 0.07]} rotation={[Math.sin(i * 1.05) * 0.5, 0, -Math.cos(i * 1.05) * 0.5]} />
+        ))}
+      </group>
+    </group>
+  )
+}
+
+function Sign() {
+  const board = useRef<THREE.Group>(null)
+  useFrame(({ clock }) => {
+    const s = useStore.getState()
+    const k = s.hovered === 'sign' || s.selected === 'sign' ? 0.09 : 0.02
+    if (board.current) board.current.rotation.z = Math.sin(clock.elapsedTime * 3) * k
+  })
+  return (
+    <group>
+      <Cyl a={[0.055, 0.065, 1.75]} position={[0, 0.87, 0]} c="#8a5a33" />
+      <Cyl a={[0.32, 0.36, 0.08]} position={[0, 0.04, 0]} c="#8a5a33" />
+      <Ball s={0.08} position={[0, 1.78, 0]} c="#8a5a33" />
+      <group ref={board} position={[0, 1.62, 0.09]}>
+        <Box a={[1.3, 0.84, 0.08]} position={[0, -0.4, 0]} c="#fffdf3" rad={0.06} />
+        <Txt text="OPEN" cap={0.27} depth={0.03} bevel={0.008} c="#d6338a" position={[0, -0.34, 0.04]} />
+        <Txt text="TO WORK" cap={0.2} depth={0.03} bevel={0.006} c="#33201a" position={[0, -0.68, 0.04]} />
+      </group>
+    </group>
+  )
+}
+
+/* The rice bowl: five shards that slide home, then gold seams (kintsugi). */
+const BOWL: [number, number][] = [[0.02, 0.07], [0.16, 0.08], [0.31, 0.17], [0.41, 0.33], [0.45, 0.48], [0.425, 0.48], [0.38, 0.33], [0.28, 0.2], [0.14, 0.12], [0.02, 0.11]]
+const CUTS = [0, 1.05, 2.4, 3.35, 4.7, Math.PI * 2]
+const SCATTER: { p: V3; r: V3 }[] = [
+  { p: [0.24, 0.0, 0.2], r: [0.5, 0.2, -0.6] },
+  { p: [0.3, 0.02, -0.14], r: [-0.5, -0.3, -0.7] },
+  { p: [0, 0, 0], r: [0, 0, 0] },
+  { p: [-0.06, 0, 0], r: [0, 0.05, 0.1] },
+  { p: [-0.26, 0.04, 0.32], r: [0.85, 0.2, 0.5] },
+]
+function Bowl() {
+  const parts = useRef<(THREE.Group | null)[]>([])
+  const seams = useRef<THREE.Group>(null)
+  const rice = useRef<THREE.Group>(null)
+  const k = useRef(0)
+  useFrame((_, dt) => {
+    const s = useStore.getState()
+    const fix = s.selected === 'bowl' ? s.line >= 1 : !!s.tested.bowl
+    k.current = damp(k.current, fix ? 1 : 0, 2.6, Math.min(dt, 0.05))
+    parts.current.forEach((g, i) => {
+      if (!g) return
+      const q = 1 - k.current
+      const { p, r } = SCATTER[i]
+      g.position.set(p[0] * q, p[1] * q + Math.sin(k.current * Math.PI) * 0.14 * (i % 2 ? 1 : 0.5), p[2] * q)
+      g.rotation.set(r[0] * q, r[1] * q, r[2] * q)
+    })
+    const done = THREE.MathUtils.smoothstep(k.current, 0.86, 0.99)
+    if (seams.current) { seams.current.visible = done > 0.01; seams.current.scale.setScalar(0.96 + done * 0.045) }
+    if (rice.current) { rice.current.visible = done > 0.01; rice.current.scale.setScalar(Math.max(done, 0.01)) }
+  })
+  return (
+    <group>
+      <Lathe c="#fffdf6" r={0.25} pts={[[0.14, 0], [0.17, 0], [0.16, 0.085], [0.02, 0.09]]} />
+      {SCATTER.map((_, i) => (
+        <group key={i} ref={(g) => { parts.current[i] = g }}>
+          <Lathe pts={BOWL} from={CUTS[i]} len={CUTS[i + 1] - CUTS[i]} seg={12} c="#fffdf6" r={0.25} side={THREE.DoubleSide} />
+          <Lathe pts={[[0.452, 0.43], [0.463, 0.47]]} from={CUTS[i]} len={CUTS[i + 1] - CUTS[i]} seg={12} c="#2a6fb0" side={THREE.DoubleSide} />
+          <Lathe pts={[[0.345, 0.215], [0.39, 0.275]]} from={CUTS[i]} len={CUTS[i + 1] - CUTS[i]} seg={12} c="#d6338a" side={THREE.DoubleSide} />
+        </group>
+      ))}
+      <group ref={seams} visible={false}>
+        {CUTS.slice(0, 5).map((a, i) => (
+          <Tube key={i} rad={0.011} c="#e0a21a" m={0.7} r={0.25} glow="#c98500" glowK={0.35}
+            pts={BOWL.slice(1, 5).map(([x, y], j) => [Math.sin(a + (j % 2 ? 0.03 : 0)) * x, y, Math.cos(a + (j % 2 ? 0.03 : 0)) * x] as V3)} />
+        ))}
+      </group>
+      <group ref={rice} visible={false} position={[0, 0.4, 0]}>
+        <Ball s={[0.38, 0.2, 0.38]} c="#fffef8" r={0.9} />
+        <Ball s={0.045} position={[0.1, 0.19, 0.08]} c="#e8563f" />
+      </group>
+      <group position={[0.62, 0.03, 0.05]} rotation={[0, 0.5, 0]}>
+        <Cyl a={[0.014, 0.02, 0.8]} rotation={[Math.PI / 2, 0, 0]} c="#7d3b24" />
+        <Cyl a={[0.014, 0.02, 0.8]} position={[0.07, 0, 0.02]} rotation={[Math.PI / 2, 0, 0.12]} c="#7d3b24" />
+      </group>
+    </group>
+  )
+}
+
+const ECG = [0, 0, 0.1, 0, 0, -0.25, 1, -0.5, 0, 0, 0.22, 0.1, 0, 0]
+function Server() {
+  const leds = useRef<THREE.Group>(null)
+  const ecg = useRef<THREE.Group>(null)
+  useFrame(({ clock }) => {
+    const t = clock.elapsedTime
+    const live = useStore.getState().action === 'steth'
+    leds.current?.children.forEach((c, i) => c.scale.setScalar(0.017 + 0.012 * Math.abs(Math.sin(t * (live ? 6 : 2) + i * 1.7))))
+    ecg.current?.children.forEach((c, i) => {
+      const v = ECG[(i + Math.floor(t * (live ? 16 : 7))) % ECG.length]
+      c.position.y = v * 0.055
+      c.scale.y = 1 + Math.abs(v) * 4
+    })
+  })
+  return (
+    <group>
+      <Box a={[0.95, 1.7, 0.8]} position={[0, 0.9, 0]} c="#31475e" rad={0.06} />
+      {[-0.35, 0.35].map((x) => <Cyl key={x} a={[0.05, 0.05, 0.08]} position={[x, 0.03, 0.25]} c="#33201a" />)}
+      <Box a={[0.78, 0.3, 0.03]} position={[0, 1.5, 0.4]} c="#10222e" rad={0.02} />
+      <group ref={ecg} position={[-0.325, 1.5, 0.42]}>
+        {Array.from({ length: 27 }, (_, i) => <Box key={i} a={[0.018, 0.018, 0.006]} rad={0.004} position={[i * 0.025, 0, 0]} c="#7df0c0" glow="#38e0a0" glowK={0.9} />)}
+      </group>
+      {[1.2, 0.95, 0.7, 0.45, 0.2].map((y) => (
+        <group key={y} position={[0, y, 0.4]}>
+          <Box a={[0.78, 0.19, 0.04]} c="#4d6a86" rad={0.02} />
+          {[0, 1, 2, 3, 4].map((i) => <Box key={i} a={[0.03, 0.1, 0.01]} position={[-0.3 + i * 0.06, 0, 0.022]} c="#22384c" rad={0.008} />)}
+        </group>
+      ))}
+      <group ref={leds}>
+        {[1.2, 0.95, 0.7, 0.45, 0.2].flatMap((y, j) => [0, 1].map((i) => (
+          <Ball key={`${y}${i}`} s={0.024} position={[0.22 + i * 0.09, y, 0.43]} c={(i + j) % 3 ? '#7df0c0' : '#ff9d5c'} glow={(i + j) % 3 ? '#38e0a0' : '#ff7a1c'} />
+        )))}
+      </group>
+    </group>
+  )
+}
+
+function Books() {
+  return (
+    <group>
+      {([['#2a7fb8', 0.62, 0.1, 0], ['#d6338a', 0.56, 0.32, 0.25], ['#2a9d8f', 0.6, 0.53, -0.15]] as const).map(([c, w, y, r], i) => (
+        <group key={i} position={[0, y, 0]} rotation={[0, r, 0]}>
+          <Box a={[w, 0.2, 0.44]} c={c} rad={0.03} />
+          <Box a={[w - 0.03, 0.14, 0.42]} position={[0.03, 0, 0.02]} c="#fff6d8" rad={0.005} />
+        </group>
+      ))}
+      <group position={[0, 0.66, 0]} rotation={[0.08, 0.4, 0.1]}>
+        <Cyl a={[0.17, 0.19, 0.14]} position={[0, 0.05, 0]} c="#33201a" />
+        <Box a={[0.52, 0.03, 0.52]} position={[0, 0.14, 0]} c="#33201a" rad={0.01} />
+        <Tube rad={0.01} c="#e0a21a" pts={[[0, 0.16, 0], [0.15, 0.17, 0.15], [0.26, 0.14, 0.26], [0.27, 0, 0.27]]} />
+        <Cyl a={[0.012, 0.03, 0.09]} position={[0.27, -0.04, 0.27]} c="#e0a21a" />
+      </group>
+    </group>
+  )
+}
+
+export function Items({ layout: L }: { layout: Layout }) {
+  return (
+    <>
+      <Pick id="sign" place={L.sign} hit={{ a: [1.35, 1.9, 0.5], p: [0, 0.95, 0] }}><Sign /></Pick>
+      <Pick id="desk" place={L.desk} hit={{ a: [1.8, 1, 0.9], p: [0, 0.5, 0] }}><Desk /></Pick>
+      <Pick id="laptop" place={L.laptop} hit={{ a: [0.7, 0.5, 0.5], p: [0, 0.25, -0.05] }}>
+        <group rotation={[0, 0.25, 0]}><Laptop /></group>
+      </Pick>
+      <Pick id="megaphone" place={L.megaphone} hit={{ a: [0.7, 0.7, 0.8], p: [0, 0.3, 0] }}>
+        <group position={[0, 0.17, 0]} rotation={[-0.35, 0.4, 0]} scale={1.2}><Megaphone /></group>
+      </Pick>
+      <Pick id="bowl" place={L.bowl} hit={{ a: [1.3, 0.75, 1], p: [0, 0.35, 0] }}><Bowl /></Pick>
+      <Pick id="books" place={L.books} hit={{ a: [0.75, 0.95, 0.65], p: [0, 0.45, 0] }}><Books /></Pick>
+      <Pick id="spray" place={L.spray} hit={{ a: [0.55, 0.95, 0.55], p: [0, 0.45, 0] }}><group scale={1.25}><SprayCan /></group></Pick>
+      <Pick id="checklist" place={L.checklist} hit={{ a: [0.65, 0.95, 0.5], p: [0, 0.45, 0] }}>
+        <group position={[0, 0.44, 0]} rotation={[-0.25, 0, 0]} scale={1.3}><Clipboard /></group>
+        <Box a={[0.05, 0.75, 0.04]} position={[0, 0.34, -0.26]} rotation={[0.35, 0, 0]} c="#8a5a33" />
+      </Pick>
+      <Pick id="server" place={L.server} hit={{ a: [1, 1.8, 0.9], p: [0, 0.9, 0] }}><Server /></Pick>
+      <Pick id="umbrella" place={L.umbrella} hit={{ a: [1.3, 1.5, 1.1], p: [0, 0.75, 0] }}>
+        <group position={[0, 0.34, 0]} rotation={[0.14, 0.4, -0.12]} scale={1.15}><Umbrella /></group>
+        <Lathe c="#ef6a4a" side={THREE.DoubleSide} pts={[[0.001, 0.02], [0.14, 0.02], [0.17, 0.42], [0.19, 0.42], [0.155, 0], [0.001, 0]]} />
+      </Pick>
+    </>
+  )
+}

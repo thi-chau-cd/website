@@ -1,0 +1,300 @@
+'use client'
+import { Environment, Lightformer } from '@react-three/drei'
+import { Canvas, useFrame, useThree } from '@react-three/fiber'
+import { useEffect, useMemo, useRef } from 'react'
+import * as THREE from 'three'
+import { allTested, useStore } from '@/lib/store'
+import { Character } from './Character'
+import { HELD, Items, TALL, WIDE, type Layout } from './items'
+import { Cyl, damp, Lathe, Mat, textGeo, Tone, Txt, type Mix, type V3 } from './kit'
+import { Bug } from './props'
+
+const YELLOW: Mix = { value: 0 }
+const isTall = (w: number, h: number) => w / h < 0.95
+
+function Stage({ tall }: { tall: boolean }) {
+  const R = tall ? 3.1 : 5.25
+  const H = 0.55
+  const words = 'SENIOR QA ENGINEER'
+  const cap = tall ? 0.24 : 0.31
+  // Bend the lettering around the front of the platform.
+  const text = useMemo(() => {
+    const g = textGeo(words, cap, 0.05, 0.012).clone()
+    const p = g.attributes.position
+    for (let i = 0; i < p.count; i++) {
+      const a = (p.getX(i) * 1.12) / R, r = R + p.getZ(i) - 0.01
+      p.setXYZ(i, Math.sin(a) * r, p.getY(i), Math.cos(a) * r)
+    }
+    g.computeVertexNormals()
+    return g
+  }, [R, cap, words])
+  const b = 0.09
+  return (
+    <Tone mix={YELLOW}>
+      <group position={[0, -H, 0]}>
+        <Lathe c="#dcae5e" r={0.8} seg={96} pts={[[0.001, 0], [R - 0.03, 0], [R, 0.03], [R, H - b], [R - b * 0.3, H - b * 0.3], [R - b, H], [0.001, H]]} />
+        <mesh geometry={text} position={[0, H / 2 - cap / 2 - 0.02, 0]} castShadow receiveShadow><Mat c="#c07c3a" r={0.7} /></mesh>
+      </group>
+      {tall ? (
+        <group position={[0, 0, -1.7]}>
+          <Txt text="THI CHAU" cap={1.3} depth={0.34} bevel={0.07} c="#fffef4" r={0.7} position={[0, 3.75, 0]} />
+          {[-2.05, -0.95, 0.75, 2.05].map((x) => <Cyl key={x} a={[0.012, 0.012, 6]} position={[x, 7.8, 0.15]} c="#fffef4" />)}
+        </group>
+      ) : (
+        <group position={[0, 0, -2]}>
+          <Lathe c="#dcae5e" r={0.8} seg={80} pts={[[0.001, 0], [4.35, 0], [4.35, 0.62], [4.28, 0.7], [0.001, 0.7]]} scale={[1, 1, 0.42]} />
+          <Txt text="THI" cap={1.95} depth={0.42} bevel={0.09} c="#fffef4" r={0.7} position={[-2.42, 0.76, 0.1]} />
+          <Txt text="CHAU" cap={1.95} depth={0.42} bevel={0.09} c="#fffef4" r={0.7} position={[2.45, 0.76, 0.1]} />
+        </group>
+      )}
+    </Tone>
+  )
+}
+
+function StudioLight({ p, r }: { p: V3; r: number }) {
+  return (
+    <group position={p} rotation={[0, r, 0]}>
+      <Tone mix={YELLOW}>
+        {[0, 1, 2].map((i) => {
+          const a = (i * Math.PI * 2) / 3 + 0.4
+          return <Cyl key={i} a={[0.022, 0.022, 1.05]} position={[Math.sin(a) * 0.29, 0.42, Math.cos(a) * 0.29]} rotation={[-Math.cos(a) * 0.62, 0, Math.sin(a) * 0.62]} c="#c98a52" />
+        })}
+        <Cyl a={[0.026, 0.03, 2.4]} position={[0, 1.5, 0]} c="#c98a52" />
+        <group position={[0, 2.75, 0]} rotation={[0.35, 0, 0]}>
+          <Cyl a={[0.2, 0.17, 0.5]} rotation={[Math.PI / 2, 0, 0]} c="#c98a52" />
+          <Cyl a={[0.42, 0.2, 0.34]} open side={THREE.DoubleSide} position={[0, 0, 0.4]} rotation={[Math.PI / 2, 0, 0]} c="#e2ab62" />
+        </group>
+      </Tone>
+      <mesh position={[0, 2.71, 0.52]} rotation={[0.35, 0, 0]}><circleGeometry args={[0.36, 32]} /><meshBasicMaterial color="#fffbe0" /></mesh>
+    </group>
+  )
+}
+
+/** The bug that never stops flying around. Spray it, or just click it. */
+function FlyingBug({ layout, still }: { layout: Layout; still: boolean }) {
+  const g = useRef<THREE.Group>(null)
+  const wings = useRef<THREE.Group>(null)
+  const mist = useRef<THREE.Group>(null)
+  const st = useRef({ t: 0, dead: 0, vy: 0, spray: 0 })
+  const near = useMemo(() => new THREE.Vector3(-1.15, 2.05, 2.05), [])
+  const want = useMemo(() => new THREE.Vector3(), [])
+  const wide = layout === WIDE
+  const kill = () => {
+    if (st.current.dead > 0) return
+    st.current.dead = 3.2
+    st.current.vy = 1.6
+    useStore.getState().squash()
+  }
+  useFrame((_, raw) => {
+    const dt = Math.min(raw, 0.05), s = st.current
+    if (!g.current || !mist.current) return
+    const spraying = useStore.getState().action === 'spray'
+    s.t += dt
+    s.spray = spraying ? s.spray + dt : 0
+    if (s.dead > 0) {
+      s.dead -= dt
+      s.vy -= 9 * dt
+      g.current.position.y = Math.max(0.1, g.current.position.y + s.vy * dt)
+      g.current.rotation.x = damp(g.current.rotation.x, Math.PI, 6, dt)
+      if (s.dead <= 0) g.current.position.set(wide ? 6 : 3.4, 4.5, -1)
+    } else {
+      const t = still ? 1 : s.t
+      if (spraying) want.copy(near).add({ x: Math.sin(t * 3) * 0.12, y: Math.sin(t * 5) * 0.08, z: 0 } as THREE.Vector3)
+      else want.set(Math.sin(t * 0.5) * (wide ? 3.6 : 2), 3.2 + Math.sin(t * 1.3) * 0.35, 1.2 + Math.cos(t * 0.5) * 1)
+      const px = g.current.position.x, pz = g.current.position.z
+      g.current.position.set(damp(px, want.x, 2.4, dt), damp(g.current.position.y, want.y, 2.4, dt), damp(pz, want.z, 2.4, dt))
+      if (Math.hypot(g.current.position.x - px, g.current.position.z - pz) > 0.001)
+        g.current.rotation.y = Math.atan2(g.current.position.x - px, g.current.position.z - pz)
+      g.current.rotation.x = damp(g.current.rotation.x, 0.2, 6, dt)
+      if (s.spray > 2 && g.current.position.distanceTo(near) < 0.6) kill()
+    }
+    if (wings.current) wings.current.children.forEach((w, i) => { w.rotation.z = (i ? -1 : 1) * (s.dead > 0 ? 0.2 : 0.35 + Math.sin(s.t * 60) * 0.5) })
+    const puff = s.spray > 0.7 && s.spray % 1.5 < 0.95
+    mist.current.children.forEach((m, i) => {
+      const q = (s.t * 1.7 + i / 16) % 1
+      m.visible = puff
+      m.position.set(-0.5 - q * 0.85 + Math.sin(i * 7) * q * 0.22, 1.8 + q * 0.22 + Math.cos(i * 5) * q * 0.22, 1.5 + q * 0.75)
+      m.scale.setScalar(0.015 + q * 0.06)
+    })
+  })
+  return (
+    <>
+      <group ref={g} position={[wide ? 3 : 1.6, 3.2, 1]}
+        onClick={(e) => { e.stopPropagation(); kill() }}
+        onPointerOver={() => { document.body.style.cursor = 'pointer' }} onPointerOut={() => { document.body.style.cursor = '' }}>
+        <group scale={1.25}>
+          <Bug />
+          <group ref={wings} position={[0, 0.09, -0.02]}>
+            {[1, -1].map((s) => (
+              <group key={s}><mesh position={[s * 0.15, 0.02, -0.05]} rotation={[0, s * 0.5, 0]} scale={[0.16, 0.008, 0.075]}><sphereGeometry args={[1, 16, 10]} /><meshStandardMaterial color="#fffdf0" transparent opacity={0.8} /></mesh></group>
+            ))}
+          </group>
+          <mesh><sphereGeometry args={[0.4, 8, 6]} /><meshBasicMaterial transparent opacity={0} depthWrite={false} /></mesh>
+        </group>
+      </group>
+      <group ref={mist}>
+        {Array.from({ length: 16 }, (_, i) => <mesh key={i} visible={false}><sphereGeometry args={[1, 8, 6]} /><meshStandardMaterial color="#fff" transparent opacity={0.85} /></mesh>)}
+      </group>
+    </>
+  )
+}
+
+function Rain() {
+  const g = useRef<THREE.Group>(null)
+  const t = useRef(0)
+  useFrame((_, dt) => {
+    if (!g.current) return
+    const on = useStore.getState().action === 'umbrella'
+    t.current = on ? t.current + dt : 0
+    g.current.visible = t.current > 0.5
+    g.current.children.forEach((c, i) => {
+      const a = i * 2.4, r = 0.35 + ((i * 0.37) % 1) * 1.5
+      const q = (t.current * 0.75 + ((i * 0.61) % 1)) % 1
+      const x = Math.sin(a) * r - 0.35, z = 0.9 + Math.cos(a) * r
+      const covered = Math.hypot(x + 0.35, z - 1.1) < 0.95
+      c.position.set(x, 5.1 - q * (covered ? 1.3 : 5), z)
+    })
+  })
+  return (
+    <group ref={g} visible={false}>
+      {Array.from({ length: 34 }, (_, i) => <mesh key={i} scale={[0.018, 0.09, 0.018]}><sphereGeometry args={[1, 8, 8]} /><meshStandardMaterial color="#2a7fb8" roughness={0.2} /></mesh>)}
+    </group>
+  )
+}
+
+function Confetti() {
+  const N = 140
+  const mesh = useRef<THREE.InstancedMesh>(null)
+  const done = useStore((s) => allTested(s.tested))
+  const t = useRef(0)
+  const o = useMemo(() => new THREE.Object3D(), [])
+  useEffect(() => {
+    t.current = 0
+    const c = new THREE.Color()
+    const pal = ['#d6338a', '#2a9d8f', '#ef6a4a', '#2a7fb8', '#fffdf3']
+    for (let i = 0; i < N; i++) mesh.current?.setColorAt(i, c.set(pal[i % pal.length]))
+    if (mesh.current?.instanceColor) mesh.current.instanceColor.needsUpdate = true
+  }, [done])
+  useFrame((_, dt) => {
+    if (!mesh.current) return
+    mesh.current.visible = done && t.current < 7
+    if (!mesh.current.visible) return
+    t.current += Math.min(dt, 0.05)
+    for (let i = 0; i < N; i++) {
+      const a = i * 2.399, r = 0.6 + ((i * 0.618) % 1) * 4
+      o.position.set(Math.sin(a) * r, 5.5 + ((i * 0.37) % 1) * 4 - t.current * (1.3 + ((i * 0.71) % 1)), Math.cos(a) * r * 0.7 + 0.5)
+      o.rotation.set(t.current * 3 + i, t.current * 2 + i, i)
+      o.scale.set(0.09, 0.14, 0.01)
+      o.updateMatrix()
+      mesh.current.setMatrixAt(i, o.matrix)
+    }
+    mesh.current.instanceMatrix.needsUpdate = true
+  })
+  return <instancedMesh ref={mesh} args={[undefined, undefined, N]} visible={false} frustumCulled={false}><boxGeometry /><meshStandardMaterial /></instancedMesh>
+}
+
+/** Frames the stage for the window, leans in on the chosen item, and leaves room for the panel. */
+function Rig({ layout, tall, still }: { layout: Layout; tall: boolean; still: boolean }) {
+  const { camera, gl } = useThree()
+  const st = useRef({ az: 0, el: 0, dragX: 0, dragY: 0, down: false, x: 0, y: 0, d: 0, ox: 0, oy: 0, target: new THREE.Vector3(0, 1.4, 0) })
+  useEffect(() => {
+    const el = gl.domElement, s = st.current
+    const down = (e: PointerEvent) => { s.down = true; s.x = e.clientX; s.y = e.clientY }
+    const move = (e: PointerEvent) => {
+      if (!s.down) return
+      s.dragX = THREE.MathUtils.clamp(s.dragX - (e.clientX - s.x) * 0.0045, -0.75, 0.75)
+      s.dragY = THREE.MathUtils.clamp(s.dragY + (e.clientY - s.y) * 0.003, -0.12, 0.45)
+      s.x = e.clientX; s.y = e.clientY
+    }
+    const up = () => { s.down = false }
+    el.addEventListener('pointerdown', down); addEventListener('pointermove', move); addEventListener('pointerup', up); addEventListener('pointercancel', up)
+    return () => { el.removeEventListener('pointerdown', down); removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', up) }
+  }, [gl])
+  const goal = useMemo(() => new THREE.Vector3(), [])
+  useFrame(({ size, pointer }, raw) => {
+    const dt = Math.min(raw, 0.05), s = st.current
+    const cam = camera as THREE.PerspectiveCamera
+    const { selected } = useStore.getState()
+    const desktop = size.width >= 820
+    const panelW = selected && desktop ? Math.min(440, size.width * 0.42) + 24 : 0
+    const panelH = selected && !desktop ? size.height * 0.5 : 118
+    const w = size.width - panelW, h = size.height - panelH
+    const tan = Math.tan(THREE.MathUtils.degToRad(cam.fov / 2))
+    // Size of the picture to fit, in world units
+    let W = tall ? 6 : 11.8, H = tall ? 7.6 : 6.15
+    goal.set(0, tall ? 2.35 : 0.62, 0)
+    if (selected) {
+      const p = layout[selected].p
+      W = selected === 'sign' ? (tall ? 5.4 : 7.4) : tall ? 4.4 : 6; H = tall ? 4 : 4.6
+      // Things she carries are used at centre stage; for the rest she walks over.
+      const carried = Object.values(HELD).includes(selected) || selected === 'books'
+      goal.set(p[0] * (carried ? 0.08 : selected === 'sign' ? 0.44 : 0.55), 1.45, p[2] * 0.3 + 0.35)
+    }
+    const dist = Math.max((H / 2 / tan) * (size.height / h), (W / 2 / tan) * (size.height / w))
+    const k = still ? 60 : 3.2
+    s.d = s.d === 0 ? dist * (still ? 1 : 1.25) : damp(s.d, dist, k, dt)
+    s.target.set(damp(s.target.x, goal.x, k, dt), damp(s.target.y, goal.y, k, dt), damp(s.target.z, goal.z, k, dt))
+    const px = still ? 0 : pointer.x * 0.05, py = still ? 0 : pointer.y * 0.025
+    s.az = damp(s.az, s.dragX + px, 6, dt)
+    s.el = damp(s.el, 0.2 + s.dragY - py, 6, dt)
+    cam.position.set(
+      s.target.x + Math.sin(s.az) * Math.cos(s.el) * s.d,
+      s.target.y + Math.sin(s.el) * s.d,
+      s.target.z + Math.cos(s.az) * Math.cos(s.el) * s.d,
+    )
+    cam.lookAt(s.target)
+    s.ox = damp(s.ox, panelW / 2, k, dt)
+    s.oy = damp(s.oy, panelH / 2, k, dt)
+    cam.setViewOffset(size.width, size.height, s.ox, s.oy, size.width, size.height)
+  })
+  return null
+}
+
+function World({ still }: { still: boolean }) {
+  const size = useThree((s) => s.size)
+  const tall = isTall(size.width, size.height)
+  const layout = tall ? TALL : WIDE
+  const hovered = useStore((s) => s.hovered)
+  useEffect(() => { document.body.style.cursor = hovered ? 'pointer' : '' }, [hovered])
+  return (
+    <>
+      <Rig layout={layout} tall={tall} still={still} />
+      <hemisphereLight args={['#fff6da', '#f2cf86', 1.0]} />
+      <directionalLight
+        position={[-5, 9, 7]} intensity={2.3} color="#fff4dc" castShadow
+        shadow-mapSize={[2048, 2048]} shadow-bias={-0.0004} shadow-normalBias={0.025} shadow-radius={5}
+        shadow-camera-left={-8} shadow-camera-right={8} shadow-camera-top={7} shadow-camera-bottom={-6} shadow-camera-near={1} shadow-camera-far={26}
+      />
+      <Environment resolution={128} frames={1}>
+        <color attach="background" args={['#d8bd82']} />
+        <Lightformer intensity={3} position={[0, 6, 3]} rotation-x={-Math.PI / 2} scale={[10, 6, 1]} color="#fffaf0" />
+        <Lightformer intensity={2} position={[-7, 2, 3]} rotation-y={Math.PI / 2} scale={[6, 4, 1]} color="#fff0d0" />
+        <Lightformer intensity={1.4} position={[7, 2, 2]} rotation-y={-Math.PI / 2} scale={[6, 4, 1]} color="#ffe0c0" />
+      </Environment>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.56, 0]} receiveShadow>
+        <planeGeometry args={[60, 60]} /><shadowMaterial color="#9a5c00" opacity={0.34} />
+      </mesh>
+      <Stage tall={tall} />
+      {!tall && <><StudioLight p={[-6, -0.55, -0.9]} r={0.95} /><StudioLight p={[6, -0.55, -0.9]} r={-0.95} /></>}
+      <Items layout={layout} />
+      <Character layout={layout} still={still} />
+      <FlyingBug layout={layout} still={still} />
+      <Rain />
+      <Confetti />
+    </>
+  )
+}
+
+export default function Scene({ still, onReady }: { still: boolean; onReady: () => void }) {
+  return (
+    <Canvas
+      shadows="percentage" dpr={[1, 1.75]} camera={{ fov: 26, near: 1, far: 80, position: [0, 4, 24] }}
+      gl={{ antialias: true, alpha: true, toneMapping: THREE.NeutralToneMapping, toneMappingExposure: 0.92 }}
+      onCreated={() => requestAnimationFrame(onReady)}
+      style={{ touchAction: 'pan-y' }}
+      aria-hidden="true"
+    >
+      <World still={still} />
+    </Canvas>
+  )
+}

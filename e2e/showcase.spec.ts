@@ -1,0 +1,46 @@
+import { expect, test } from '@playwright/test'
+import { items } from '../lib/content'
+
+test('every item opens its panel, and testing all of them approves the release', async ({ page }) => {
+  const errors: string[] = []
+  page.on('pageerror', (e) => errors.push(e.message))
+  await page.goto('/')
+  await expect(page.locator('canvas')).toBeVisible()
+  await page.locator('[data-id="laptop"]').click()
+  for (const [i, item] of items.entries()) {
+    await expect(page.getByRole('heading', { level: 2, name: item.title })).toBeVisible()
+    if (i < items.length - 1) await page.getByRole('button', { name: /^Next:/ }).click()
+  }
+  await page.keyboard.press('Escape')
+  await expect(page.locator('.panel')).toHaveCount(0)
+  await expect(page.getByText('Release approved!')).toBeVisible()
+  expect(errors).toEqual([])
+})
+
+test('contact form saves a message', async ({ page }) => {
+  await page.goto('/')
+  await page.locator('[data-id="sign"]').click()
+  await page.getByLabel('Your name').fill('Trần Văn Test')
+  await page.getByLabel('Your email').fill('test@example.com')
+  await page.getByLabel('Message').fill('Hello <b>there</b>')
+  await page.getByRole('button', { name: 'Send message' }).click()
+  await expect(page.getByText('Message saved.')).toBeVisible()
+})
+
+test('API rejects bad input', async ({ request }) => {
+  const bad = [{}, { name: 'A', email: 'nope', body: 'x' }, { name: 'A', email: 'a@b.co', body: '' }, { name: 'A', email: 'a@b.co', body: 'x'.repeat(2001) }]
+  for (const data of bad) expect((await request.post('/api/messages', { data })).status()).toBe(400)
+  for (const n of [0, 21, 1.5, 'x']) expect((await request.post('/api/bugs', { data: { n } })).status()).toBe(400)
+})
+
+test('the bug counter adds up', async ({ request }) => {
+  const first = (await (await request.post('/api/bugs', { data: { n: 1 } })).json()).total
+  const second = (await (await request.post('/api/bugs', { data: { n: 2 } })).json()).total
+  expect(second).toBeGreaterThanOrEqual(first + 2)
+})
+
+test('text résumé works, and nothing scrolls sideways', async ({ page }) => {
+  await page.goto('/resume')
+  await expect(page.getByRole('heading', { name: 'Experience' })).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
+})

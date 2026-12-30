@@ -1,0 +1,44 @@
+# Thi Chau, 3D portfolio
+
+An interactive stage with a cartoon QA engineer in the middle. Every object starts studio yellow and gets its colour when a visitor "tests" it.
+
+Next.js, React Three Fiber (three.js), Drizzle ORM, Turso, Netlify. All 3D models are built in code, so there are no model files or licences to manage.
+
+## Run it
+
+```bash
+npm install
+cp .env.example .env.local   # uses a local database file
+npm run db:migrate
+npm run dev
+```
+
+## Change it
+
+| What | Where |
+| --- | --- |
+| All text, jobs, contact details, speech bubbles | `lib/content.ts` |
+| Character poses and actions | `components/scene/Character.tsx` |
+| Face, hair, glasses | `components/scene/head.tsx` |
+| Objects and where they stand (wide and phone layouts) | `components/scene/items.tsx`, `props.tsx` |
+| Stage, lights, camera, flying bug | `components/scene/Scene.tsx` |
+
+## Put it online
+
+1. **Turso**: create a database at [turso.tech](https://turso.tech). Copy its URL and an auth token into `.env.local` as `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN`, then run `npm run db:migrate`.
+2. **Netlify**: choose *Add new project*, then *Import from GitHub*, and pick this repository. The build settings are read from `netlify.toml`.
+3. In Netlify, add the same two environment variables and deploy again.
+
+Without a database the site still works; the contact form tells visitors to email instead.
+
+## Read your messages
+
+```bash
+npm run messages
+```
+
+## Test
+
+```bash
+npm run build && npm run test:e2e
+```
