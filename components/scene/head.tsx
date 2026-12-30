@@ -11,11 +11,11 @@ const HAIR2 = '#3f3132'
 const UNDER = '#211819'
 const SHINE = '#5a4543'
 
-/** Chibi head: wide, with full low cheeks and a short, softly flattened chin. */
+/** Chibi head: round, with full cheeks just under the eyes and a small round chin. */
 function shape(v: THREE.Vector3) {
   const { x, y, z } = v
-  const low = Math.exp(-(((y + 0.5) / 0.28) ** 2))
-  v.set(x * (1 + 0.3 * low) * 0.975, y < 0 ? y * (1.09 - 0.06 * (y / R) ** 4) : y * 0.97, z * (z > 0 ? 0.95 + 0.05 * low + 0.07 * low * Math.exp(-(((Math.abs(x) - 0.4) / 0.2) ** 2)) : 1))
+  const low = Math.exp(-(((y + 0.38) / 0.3) ** 2))
+  v.set(x * (1 + 0.17 * low) * 0.975, y < 0 ? y * 1.055 : y * 0.97, z * (z > 0 ? 0.95 + 0.05 * low + 0.07 * low * Math.exp(-(((Math.abs(x) - 0.4) / 0.2) ** 2)) : 1))
   return v
 }
 function headGeo() {

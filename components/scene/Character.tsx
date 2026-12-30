@@ -546,7 +546,7 @@ export function Character({ layout, still }: { layout: Layout; still: boolean })
             </group>
           ))}
 
-          <group ref={head} position={[0, 0.85, 0]}>
+          <group ref={head} position={[0, 0.865, 0]}>
             <group position={[0, 0.65, 0.02]}>
               <Head texture={texture} />
               <group ref={steam} visible={false}>
