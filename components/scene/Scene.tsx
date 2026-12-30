@@ -4,7 +4,6 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { allTested, useStore } from '@/lib/store'
-import { Cadillac } from './Cadillac'
 import { Character } from './Character'
 import { actor, Items, PODIUM, TALL, WIDE, type Layout } from './items'
 import { Cyl, damp, Lathe, Mat, textGeo, Tone, type Mix, type V3 } from './kit'
@@ -13,7 +12,7 @@ import { Bug } from './props'
 const YELLOW: Mix = { value: 0 }
 const isTall = (w: number, h: number) => w / h < 1.1
 
-function Stage({ tall, still }: { tall: boolean; still: boolean }) {
+function Stage({ tall }: { tall: boolean }) {
   const R = tall ? 3.1 : 5.25
   const H = 0.55
   const words = 'SENIOR QA ENGINEER'
@@ -36,12 +35,9 @@ function Stage({ tall, still }: { tall: boolean; still: boolean }) {
         <Lathe c="#dcae5e" r={0.8} seg={96} pts={[[0.001, 0], [R - 0.03, 0], [R, 0.03], [R, H - b], [R - b * 0.3, H - b * 0.3], [R - b, H], [0.001, H]]} />
         <mesh geometry={text} position={[0, H / 2 - cap / 2 - 0.02, 0]} castShadow receiveShadow><Mat c="#c07c3a" r={0.7} /></mesh>
       </group>
-      {tall ? (
-        <group position={[0, 0, -1.55]} rotation={[0, -0.2, 0]} scale={0.76}><Cadillac still={still} /></group>
-      ) : (
+      {!tall && (
         <group position={[0, 0, -2]}>
           <Lathe c="#dcae5e" r={0.8} seg={80} pts={[[0.001, 0], [4.35, 0], [4.35, 0.42], [4.28, 0.5], [0.001, 0.5]]} scale={[1, 1, 0.42]} />
-          <group position={[0, 0.5, 0.05]} rotation={[0, -0.2, 0]} scale={1.12}><Cadillac still={still} /></group>
         </group>
       )}
     </Tone>
@@ -240,6 +236,7 @@ function Rig({ layout, tall, still }: { layout: Layout; tall: boolean; still: bo
       const p = layout[selected].p, [x, z] = layout.stand[selected]
       W = (tall ? 4.2 : 5.4) + Math.abs(p[0] - x) * 0.7; H = tall ? 4.6 : 5.3
       goal.set((p[0] + x) / 2, 1.75, (p[2] + z) / 2 * 0.6)
+      if (selected === 'cadillac') { W = tall ? 4.7 : 7.4; H = tall ? 4.6 : 6.5; goal.set(0, tall ? 1.65 : 2.7, -1) }
     }
     const dist = Math.max((H / 2 / tan) * (size.height / h), (W / 2 / tan) * (size.height / w))
     const k = still ? 60 : 3.2
@@ -285,10 +282,10 @@ function World({ still }: { still: boolean }) {
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.56, 0]} receiveShadow>
         <planeGeometry args={[60, 60]} /><shadowMaterial color="#9a5c00" opacity={0.34} />
       </mesh>
-      <Stage tall={tall} still={still} />
+      <Stage tall={tall} />
       <Podium at={layout.podium} />
       {!tall && <><StudioLight p={[-6, -0.55, -0.9]} r={0.95} /><StudioLight p={[6, -0.55, -0.9]} r={-0.95} /></>}
-      <Items layout={layout} />
+      <Items layout={layout} still={still} />
       <Character layout={layout} still={still} />
       <FlyingBug layout={layout} still={still} />
       <Rain />

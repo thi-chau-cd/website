@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import { itemById, items, type Action, type ItemId } from './content'
 
-const RANDOM: Action[] = ['work', 'shout', 'yawn', 'angry', 'checklist', 'steth', 'coffee', 'spray', 'read']
+const RANDOM: Action[] = ['work', 'shout', 'yawn', 'angry', 'checklist', 'steth', 'coffee', 'spray', 'read', 'pilates']
 
 type State = {
   selected: ItemId | null

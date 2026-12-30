@@ -1,11 +1,11 @@
 // Everything the site says lives here. Edit this file to change the words.
 export type ItemId =
   | 'laptop' | 'desk' | 'sign' | 'bowl' | 'spray'
-  | 'server' | 'checklist' | 'umbrella' | 'megaphone' | 'books'
+  | 'server' | 'checklist' | 'umbrella' | 'megaphone' | 'books' | 'cadillac'
 
 export type Action =
   | 'idle' | 'wave' | 'work' | 'coffee' | 'yawn' | 'angry' | 'bowl' | 'spray'
-  | 'steth' | 'checklist' | 'umbrella' | 'shout' | 'read'
+  | 'steth' | 'checklist' | 'umbrella' | 'shout' | 'read' | 'pilates'
 
 export const me = {
   name: 'Thi Chau',
@@ -144,6 +144,15 @@ export const items: Item[] = [
     ],
   },
   {
+    id: 'cadillac', name: 'Pilates', action: 'pilates', title: 'Strong core, steady release',
+    lead: 'Good testing and good Pilates ask for the same things.',
+    list: [
+      { term: 'Control', text: 'Small, precise moves. Change one thing at a time and you know what caused what.' },
+      { term: 'Balance', text: 'Speed on one side, risk on the other. The plan has to hold both.' },
+      { term: 'Breath', text: 'Release night is easier when nobody is holding theirs.' },
+    ],
+  },
+  {
     id: 'bowl', name: 'Broken bowl', action: 'bowl', title: 'The broken rice bowl',
     lead: 'In Vietnam your rice bowl is your livelihood. When something breaks, I find every piece, work out why it fell, and put it back together stronger, with the repair left visible.',
   },
@@ -169,5 +178,6 @@ export const lines: Record<Action, string[]> = {
   checklist: ['Happy path… check.', 'Empty, null, emoji… check.', 'February 29… check.'],
   umbrella: ['Covered!', 'Deductible applied. Co-pay correct.'],
   shout: ['ANTI-TOXIC!', 'ANTI-STRESS!', 'ANTI-BUG!'],
+  pilates: ['Inhale…', 'Exhale… and teaser!', 'Core on. Bugs off.'],
   read: ['Chapter one: requirements.', 'Ooh, a footnote.'],
 }

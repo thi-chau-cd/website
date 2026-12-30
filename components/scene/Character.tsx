@@ -5,11 +5,11 @@ import * as THREE from 'three'
 import { lines, type Action, type ItemId } from '@/lib/content'
 import { useStore } from '@/lib/store'
 import { calm, drawFace, Head, SKIN, type Face } from './head'
-import { actor, HELD, PODIUM, type Layout, type Spot } from './items'
+import { actor, HELD, PODIUM, seat, SIZE, type Layout, type Spot } from './items'
 import { Ball, Box, Cyl, damp, Lathe, Torus, Mat, Tube, type V3 } from './kit'
 import { Clipboard, Coffee, Laptop, Megaphone, OpenBook, Pencil, SprayCan, Umbrella } from './props'
 
-const BLACK = '#29282d', JEANS = '#f7f9ff', STITCH = '#c9bda6', HEEL = '#17161a'
+const BLACK = '#29282d', HEEL = '#17161a'
 const HIP = 0.6
 const UPPER = 0.35, FORE = 0.33
 const SHOULDER = { l: new THREE.Vector3(0.27, 0.56, 0), r: new THREE.Vector3(-0.27, 0.56, 0) }
@@ -23,6 +23,7 @@ type Pose = {
   drop: number            // crouch
   hop: number
   stomp: number
+  legs?: number           // both legs swung forward from the hip
   face: Partial<Face>
   prop: Prop | null
   at?: V3; rot?: V3       // where the prop sits, in torso space
@@ -76,6 +77,12 @@ function pose(a: Action, t: number, line: number): Pose {
       return { ...rest, r: [-0.2, 0.74, 0.56], l: [0.66, 0.72 + S(t * 10) * 0.05, 0.38], head: [-0.05, -0.12, 0], lean: [-0.04, -0.1, 0], hop: k * 0.035,
         face: { mouth: 'open', size: 0.4 + k * 0.5, brow: -0.5, open: 0.9 }, prop: 'megaphone' }
     }
+    case 'pilates': {
+      // Roll down with the bar, then lift into a teaser: legs and back make a V.
+      const up = 0.5 + 0.5 * S(t * 1.5 - 0.6)
+      return { ...rest, l: [0.3, 0.5 + up * 0.06, 0.62], r: [-0.3, 0.5 + up * 0.06, 0.62], head: [0.3 - up * 0.2, -0.72, 0], lean: [-0.58 + up * 0.18, 0, 0],
+        legs: Math.PI / 2 + 0.03 + up * 0.36, face: { mouth: up > 0.6 ? 'grin' : 'smile', open: up < 0.3 ? 0 : 1, brow: up * 0.4 } }
+    }
     case 'read':
       return { ...rest, l: [0.24, 0.24, 0.48], r: [-0.24, 0.24, 0.48], head: [0.2, S(t * 1.2) * 0.12, 0], face: { lookY: -0.8, lookX: S(t * 1.2), mouth: 'smile' }, prop: 'book', at: [0, 0.3, 0.52], rot: [0.45, 0, 0] }
     default:
@@ -84,7 +91,7 @@ function pose(a: Action, t: number, line: number): Pose {
 }
 
 /** Her place on the podium, or the spot beside the thing she is about to use. */
-const USES: Partial<Record<Action, ItemId>> = { ...HELD, coffee: 'desk', read: 'books', steth: 'server', bowl: 'bowl' }
+const USES: Partial<Record<Action, ItemId>> = { ...HELD, coffee: 'desk', read: 'books', steth: 'server', bowl: 'bowl', pilates: 'cadillac' }
 function station(a: Action, selected: ItemId | null, L: Layout): { p: [number, number]; yaw: number } {
   const id = a === 'wave' && selected === 'sign' ? 'sign' : USES[a]
   const [x, z, yaw]: Spot = id ? L.stand[id] : [...L.podium, 0]
@@ -120,10 +127,9 @@ function Hand({ s }: { s: number }) {
 function Leg({ s }: { s: number }) {
   return (
     <group>
-      {/* White wide-leg jeans */}
-      <Lathe c={JEANS} r={0.9} pts={[[0.001, -0.355], [0.13, -0.36], [0.148, -0.385], [0.163, -0.38], [0.155, -0.32], [0.146, -0.2], [0.152, -0.04], [0.13, 0.04], [0.001, 0.05]]} />
-      <Tube rad={0.0045} c={STITCH} pts={[[s * 0.152, -0.03, 0.02], [s * 0.147, -0.2, 0.02], [s * 0.156, -0.32, 0.02], [s * 0.163, -0.375, 0.02]]} />
-      <Torus a={[0.157, 0.0045]} position={[0, -0.35, 0]} rotation={[Math.PI / 2, 0, 0]} c={STITCH} />
+      {/* Bare leg, with black shorts under the dress */}
+      <Lathe c={SKIN} r={0.7} pts={[[0.001, -0.42], [0.062, -0.41], [0.076, -0.36], [0.092, -0.29], [0.09, -0.23], [0.104, -0.16], [0.118, -0.06], [0.001, 0.02]]} />
+      <Lathe c={BLACK} r={0.9} pts={[[0.1, -0.185], [0.122, -0.19], [0.128, -0.17], [0.132, -0.04], [0.115, 0.05], [0.001, 0.07]]} />
       {/* Glossy black stilettos; the origin is on the floor under the arch */}
       <group position={[s * 0.012, -0.6, 0.03]} rotation={[0, s * 0.2, 0]} scale={1.2}>
         <Cyl a={[0.062, 0.054, 0.15]} position={[0, 0.235, -0.055]} c={SKIN} />
@@ -138,8 +144,8 @@ function Leg({ s }: { s: number }) {
   )
 }
 
-/* Body outline: loose at the hem, closing at the neck. */
-const KNIT: [number, number][] = [[0.25, -0.05], [0.29, -0.03], [0.31, 0.04], [0.31, 0.14], [0.298, 0.3], [0.275, 0.44], [0.222, 0.57], [0.13, 0.64]]
+/* Body outline: a soft waist, closing at the neck. */
+const KNIT: [number, number][] = [[0.27, -0.05], [0.268, 0.02], [0.254, 0.1], [0.262, 0.2], [0.279, 0.32], [0.27, 0.44], [0.222, 0.57], [0.13, 0.64]]
 const knitAt = (y: number) => {
   const i = Math.max(KNIT.findIndex(([, b]) => b >= y), 1)
   const [r0, y0] = KNIT[i - 1], [r1, y1] = KNIT[i]
@@ -148,22 +154,8 @@ const knitAt = (y: number) => {
 /** A point resting on the front of the shirt. */
 const onKnit = (x: number, y: number, out = 0.012): V3 => [x, y, 0.82 * Math.sqrt(knitAt(y) ** 2 - x * x) + out]
 
-/** Pink and white shirt stripes. */
-function stripes(repeat: number) {
-  const c = document.createElement('canvas')
-  c.width = 32; c.height = 4
-  const g = c.getContext('2d')!
-  g.fillStyle = '#fff3f4'; g.fillRect(0, 0, 32, 4)
-  g.fillStyle = '#f08fae'; g.fillRect(4, 0, 15, 4)
-  const t = new THREE.CanvasTexture(c)
-  t.colorSpace = THREE.SRGBColorSpace
-  t.wrapS = t.wrapT = THREE.RepeatWrapping
-  t.repeat.set(repeat, 1)
-  t.anisotropy = 8
-  return t
-}
-/** The black top: a shell over the shirt with a deep scooped neckline. */
-const neckline = (deg: number) => 0.3 + 0.325 * THREE.MathUtils.smoothstep(Math.abs(deg), 4, 47)
+/** The dress bodice: a shell over the body with a round neckline. */
+const neckline = (deg: number) => 0.475 + 0.125 * THREE.MathUtils.smoothstep(Math.abs(deg), 6, 70)
 function topGeo() {
   const U = 120, V = 24, pos: number[] = [], idx: number[] = []
   for (let i = 0; i <= U; i++) {
@@ -180,68 +172,58 @@ function topGeo() {
   g.computeVertexNormals()
   return g
 }
-/** One pointed collar wing, lying over the top. */
-function collarGeo(s: number) {
-  const q = (x: number, y: number, z: number) => new THREE.Vector3(x * s, y, z)
-  const A = q(0.125, 0.665, 0.03), B = q(0.02, 0.575, 0.2), C = q(0.135, 0.41, 0.285), D = q(0.24, 0.565, 0.165)
-  const N = 10, pos: number[] = [], uv: number[] = [], idx: number[] = []
-  for (let i = 0; i <= N; i++) for (let j = 0; j <= N; j++) {
-    const u = i / N, w = j / N
-    const p = A.clone().lerp(B, u).lerp(D.clone().lerp(C, u), w)
-    const lift = 0.03 * Math.sin(Math.PI * w) + 0.012
-    p.x += s * lift * 0.5; p.z += lift * 0.8; p.y += lift * 0.3
-    pos.push(p.x, p.y, p.z); uv.push(u * 0.8, w)
-    if (i < N && j < N) { const c = i * (N + 1) + j; idx.push(c, c + 1, c + N + 1, c + 1, c + N + 2, c + N + 1) }
-  }
-  const g = new THREE.BufferGeometry()
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
-  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2))
-  g.setIndex(idx)
-  g.computeVertexNormals()
-  // Piping along the three open edges, so the collar reads against the shirt.
-  const at = (i: number, j: number): V3 => { const k = (i * (N + 1) + j) * 3; return [pos[k], pos[k + 1], pos[k + 2]] }
-  const line = (f: (k: number) => V3) => Array.from({ length: N + 1 }, (_, k) => f(k))
-  return { g, front: line((k) => at(N, k)), outer: line((k) => at(k, N)) }
-}
-function Top() {
-  const { body, collar, shirt, top, wings } = useMemo(() => ({
-    body: stripes(30), collar: stripes(9), top: topGeo(), wings: [-1, 1].map(collarGeo),
-    shirt: new THREE.LatheGeometry(KNIT.map(([x, y]) => new THREE.Vector2(x, y)), 64),
+function Bodice() {
+  const { body, top } = useMemo(() => ({
+    top: topGeo(), body: new THREE.LatheGeometry(KNIT.map(([x, y]) => new THREE.Vector2(x, y)), 64),
   }), [])
-  const edge = useMemo(() => Array.from({ length: 25 }, (_, i): V3 => {
-    const deg = -60 + 5 * i, a = THREE.MathUtils.degToRad(deg), y = neckline(deg), r = knitAt(y) + 0.014
+  const edge = useMemo(() => Array.from({ length: 73 }, (_, i): V3 => {
+    const deg = -180 + 5 * i, a = THREE.MathUtils.degToRad(deg), y = neckline(deg), r = knitAt(y) + 0.014
     return [Math.sin(a) * r, y, Math.cos(a) * r]
   }), [])
   return (
-    <>
-      <group scale={[1, 1, 0.82]}>
-        <mesh geometry={shirt} receiveShadow><meshStandardMaterial map={body} roughness={0.9} /></mesh>
-        <mesh geometry={top} castShadow receiveShadow><Mat c={BLACK} r={0.85} side={THREE.DoubleSide} /></mesh>
-        <Tube rad={0.011} c={BLACK} r={0.85} pts={edge} />
-        <Torus a={[0.3, 0.014]} position={[0, -0.03, 0]} rotation={[Math.PI / 2, 0, 0]} c={BLACK} r={0.85} />
-      </group>
-      {wings.map(({ g, front, outer }, i) => (
-        <group key={i}>
-          <mesh geometry={g} castShadow receiveShadow><meshStandardMaterial map={collar} roughness={0.9} side={THREE.DoubleSide} /></mesh>
-          <Tube rad={0.0085} c="#fff4f5" pts={front} />
-          <Tube rad={0.0085} c="#fff4f5" pts={outer} />
-          <Ball s={0.0085} position={front[front.length - 1]} c="#fff4f5" />
-        </group>
-      ))}
-      <mesh position={[0, 0.645, 0]} rotation={[Math.PI / 2, 0, 0]} castShadow><torusGeometry args={[0.112, 0.024, 12, 40]} /><meshStandardMaterial color="#f7bccd" roughness={0.9} /></mesh>
-      <Ball s={[0.012, 0.012, 0.006]} position={onKnit(0, 0.345, 0.004)} c="#fffdf6" />
-    </>
-  )
-}
-function Cuff({ s }: { s: number }) {
-  const map = useMemo(() => stripes(12), [])
-  return (
-    <group position={[0, -FORE + 0.085, 0]}>
-      <mesh castShadow receiveShadow><cylinderGeometry args={[0.094, 0.108, 0.13, 32, 1, true]} /><meshStandardMaterial map={map} roughness={0.9} side={THREE.DoubleSide} /></mesh>
-      <Cyl a={[0.045, 0.045, 0.16]} position={[0, -0.02, 0]} c={SKIN} />
-      <Ball s={0.014} position={[s * 0.07, -0.03, 0.08]} c="#d9708f" />
+    <group scale={[1, 1, 0.82]}>
+      <mesh geometry={body} receiveShadow><Mat c={SKIN} r={0.7} /></mesh>
+      <mesh geometry={top} castShadow receiveShadow><Mat c={BLACK} r={0.85} side={THREE.DoubleSide} /></mesh>
+      <Tube rad={0.011} c={BLACK} r={0.85} pts={edge} />
+      <Torus a={[0.27, 0.016]} position={[0, 0.1, 0]} rotation={[Math.PI / 2, 0, 0]} c={HEEL} r={0.35} />
     </group>
   )
+}
+
+/** The short flared skirt. It is a closed shape, and it folds forward with her legs when she sits. */
+const SK = { U: 72, V: 16, len: 0.335 }
+function skirtGeo() {
+  const { U, V } = SK, idx: number[] = []
+  for (let j = 0; j <= V; j++) for (let i = 0; i < U; i++) {
+    const c = j * (U + 1) + i, d = c + U + 1
+    idx.push(c, d, c + 1, c + 1, d, d + 1) // the last strip closes the hem from below
+  }
+  const g = new THREE.BufferGeometry()
+  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array((V + 2) * (U + 1) * 3), 3))
+  g.setIndex(idx)
+  bendSkirt(g, 0)
+  return g
+}
+function bendSkirt(g: THREE.BufferGeometry, bend: number) {
+  const { U, V, len } = SK, p = g.attributes.position
+  const sit = THREE.MathUtils.clamp(bend / 1.5, 0, 1)
+  let y = 0.1, z = 0
+  for (let j = 0; j <= V + 1; j++) {
+    const v = Math.min(j / V, 1), a = bend * THREE.MathUtils.smoothstep(v, 0.05, 0.45)
+    if (j > 0 && j <= V) { y -= Math.cos(a) * (len / V); z += Math.sin(a) * (len / V) }
+    const lid = j > V
+    const r = lid ? 0.001 : 0.262 + 0.115 * v ** 1.2 * (1 - 0.45 * sit)
+    const depth = THREE.MathUtils.lerp(0.84, 0.52, sit * THREE.MathUtils.smoothstep(v, 0.1, 0.6))
+    const inset = lid ? 0.03 : 0
+    for (let i = 0; i <= U; i++) {
+      const t = (i / U) * Math.PI * 2, rr = r * (1 + 0.035 * v * Math.cos(t * 9))
+      const n = Math.cos(t) * rr * depth
+      p.setXYZ(j * (U + 1) + i, Math.sin(t) * rr, y + Math.sin(a) * n + Math.cos(a) * inset, z + Math.cos(a) * n - Math.sin(a) * inset)
+    }
+  }
+  p.needsUpdate = true
+  g.computeVertexNormals()
+  g.computeBoundingSphere()
 }
 
 /** Keeps the page's speech bubble beside her head. */
@@ -272,6 +254,8 @@ export function Character({ layout, still }: { layout: Layout; still: boolean })
   const upL = useRef<THREE.Group>(null), upR = useRef<THREE.Group>(null)
   const loL = useRef<THREE.Group>(null), loR = useRef<THREE.Group>(null)
   const props = useRef<Partial<Record<Prop | 'pencil', THREE.Group | null>>>({})
+  const skirt = useMemo(skirtGeo, [])
+  useEffect(() => () => skirt.dispose(), [skirt])
   const hose = useRef<THREE.Mesh>(null)
   const rings = useRef<THREE.Group>(null)
   const steam = useRef<THREE.Group>(null)
@@ -290,7 +274,7 @@ export function Character({ layout, still }: { layout: Layout; still: boolean })
   useEffect(() => () => texture.dispose(), [texture])
 
   const st = useRef({
-    run: -1, t: 0, walk: 0, floor: PODIUM.h, yaw: 0, faceKey: '', blink: 2, prop: null as Prop | null, propK: 0, idleFor: 0,
+    run: -1, t: 0, walk: 0, mount: 0, bend: 0, from: new THREE.Vector3(), floor: PODIUM.h, yaw: 0, faceKey: '', blink: 2, prop: null as Prop | null, propK: 0, idleFor: 0,
     l: new THREE.Vector3(0.42, 0.02, 0.1), r: new THREE.Vector3(-0.42, 0.02, 0.1),
     head: new THREE.Vector3(), lean: new THREE.Vector3(), drop: 0, at: new THREE.Vector3(), rot: new THREE.Euler(),
   })
@@ -306,22 +290,42 @@ export function Character({ layout, still }: { layout: Layout; still: boolean })
     const go = station(g.action, g.selected, layout)
     const dx = go.p[0] - root.current.position.x, dz = go.p[1] - root.current.position.z
     const dist = Math.hypot(dx, dz)
-    const walking = dist > 0.04
+    // On the Cadillac she climbs up first, and climbs down before going anywhere else.
+    const pilates = g.action === 'pilates'
+    if (s.mount === 0) s.from.copy(root.current.position)
+    const climb = s.mount > 0 || (pilates && dist <= 0.04)
+    if (climb) s.mount = still ? +pilates : THREE.MathUtils.clamp(s.mount + (pilates ? dt : -dt) / 0.75, 0, 1)
+    const moving = climb && s.mount < 1
+    const walking = !climb && dist > 0.04
     if (walking) {
       const step = Math.min(dist, (still ? 50 : 2.3) * dt)
       root.current.position.x += (dx / dist) * step
       root.current.position.z += (dz / dist) * step
       s.walk += dt * 11
-    } else {
+    } else if (!moving) {
       s.t += dt
     }
     // Up on the podium, or down on the stage, with a little hop at the edge.
     const off = Math.hypot(root.current.position.x - layout.podium[0], root.current.position.z - layout.podium[1])
-    const ground = off < PODIUM.r + 0.08 ? PODIUM.h : 0
-    s.floor = still ? ground : damp(s.floor, ground, 13, dt)
+    const { x: rx, z: rz } = root.current.position
+    const tier = layout.cadillac.p[1] // the raised step it stands on, wide layout only
+    const ground = off < PODIUM.r + 0.08 ? PODIUM.h : tier && Math.hypot(rx / 4.35, (rz + 2) / 1.83) < 1 ? tier : 0
+    if (!climb) s.floor = still ? ground : damp(s.floor, ground, 13, dt)
     root.current.position.y = s.floor
-    actor.x = root.current.position.x; actor.y = s.floor; actor.z = root.current.position.z
-    actor.arrived = !walking
+    actor.k = SIZE
+    if (climb) {
+      const to = seat(layout.cadillac), m = THREE.MathUtils.smoothstep(s.mount, 0, 1)
+      actor.k = THREE.MathUtils.lerp(SIZE, to.k, m)
+      root.current.position.set(
+        THREE.MathUtils.lerp(s.from.x, to.x, m),
+        THREE.MathUtils.lerp(s.from.y, to.y - (HIP - 0.14) * to.k, m) + S(m * Math.PI) * 0.12,
+        THREE.MathUtils.lerp(s.from.z, to.z, m),
+      )
+    }
+    root.current.scale.setScalar(actor.k)
+    actor.x = root.current.position.x; actor.y = root.current.position.y; actor.z = root.current.position.z
+    actor.arrived = !walking && !moving
+    actor.pulling = pilates && s.mount === 1
     actor.held = !walking && s.t > 0.12 ? HELD[g.action] ?? null : null
     const wantYaw = walking ? Math.atan2(dx, dz) * 0.8 : go.yaw
     s.yaw = damp(s.yaw, wantYaw, 9, dt)
@@ -329,17 +333,18 @@ export function Character({ layout, still }: { layout: Layout; still: boolean })
 
     /* Lines and the random routine */
     const L = lines[g.action]
-    speaking.current = !walking && L.length > 0 && s.t > 0.15
+    speaking.current = !walking && !moving && L.length > 0 && s.t > 0.15
     const beat = g.action === 'shout' ? 1.5 : 2.6
-    if (!walking && s.t > beat * (g.line + 1) && (g.action === 'shout' ? g.selected || g.line < 3 : g.line < L.length - 1)) g.nextLine()
+    if (!walking && !moving && s.t > beat * (g.line + 1) && (g.action === 'shout' ? g.selected || g.line < 3 : g.line < L.length - 1)) g.nextLine()
     if (!g.selected && !still) {
       if (g.action === 'idle') { s.idleFor += dt; if (s.idleFor > 3.2) { s.idleFor = 0; g.playRandom() } }
       else if (s.t > Math.max(beat * L.length + 0.8, 5)) { s.idleFor = 0; g.play('idle') }
     }
     if (still && !g.selected && g.action !== 'idle' && s.t > 6) g.play('idle')
 
-    const p = walking
+    const p: Pose = walking
       ? { ...rest, l: [0.42, 0.06, S(s.walk) * 0.22] as V3, r: [-0.42, 0.06, -S(s.walk) * 0.22] as V3, hop: Math.abs(S(s.walk)) * 0.04, face: { mouth: 'smile' as const } }
+      : climb && !pilates ? rest
       : pose(g.action, still ? 0.9 : s.t, g.line)
 
     /* Ease the body towards the pose */
@@ -355,16 +360,23 @@ export function Character({ layout, still }: { layout: Layout; still: boolean })
     const follow = g.action === 'idle' && !walking && !still ? 1 : 0
     head.current.rotation.set(s.head.x - pointer.y * 0.12 * follow, s.head.y + pointer.x * 0.35 * follow, s.head.z)
 
+    const legs = p.legs ? -p.legs * s.mount : 0
     const swing = walking ? S(s.walk) * 0.55 : 0
     if (legL.current && legR.current) {
-      legL.current.rotation.x = damp(legL.current.rotation.x, -swing, 20, dt)
-      legR.current.rotation.x = damp(legR.current.rotation.x, swing - p.stomp * 0.35, 20, dt)
+      legL.current.rotation.x = damp(legL.current.rotation.x, legs - swing, 20, dt)
+      legR.current.rotation.x = damp(legR.current.rotation.x, legs + swing - p.stomp * 0.35, 20, dt)
       legR.current.position.y = p.stomp * 0.09
+      const bend = Math.max(0, -Math.max(legL.current.rotation.x, legR.current.rotation.x))
+      if (Math.abs(bend - s.bend) > 0.004) { s.bend = bend; bendSkirt(skirt, bend) }
       legL.current.scale.y = legR.current.scale.y = (HIP - s.drop) / HIP
     }
     if (upL.current && loL.current && upR.current && loR.current) {
       arm(SHOULDER.l, s.l, 1, upL.current, loL.current)
       arm(SHOULDER.r, s.r, -1, upR.current, loR.current)
+      if (pilates) {
+        torso.current.updateWorldMatrix(true, false)
+        torso.current.localToWorld(actor.bar.addVectors(s.l, s.r).multiplyScalar(0.5))
+      }
     }
 
     /* Things in her hands */
@@ -443,13 +455,14 @@ export function Character({ layout, still }: { layout: Layout; still: boolean })
         </group>
       ))}
       <group ref={hips} position={[0, HIP, 0]}>
-        <Lathe c={JEANS} r={0.9} scale={[1, 1, 0.82]} pts={[[0.001, -0.12], [0.18, -0.11], [0.285, -0.03], [0.285, 0.06], [0.001, 0.08]]} />
+        <Lathe c={BLACK} r={0.9} scale={[1, 1, 0.8]} pts={[[0.001, -0.12], [0.18, -0.11], [0.25, -0.03], [0.25, 0.06], [0.001, 0.08]]} />
+        <mesh geometry={skirt} castShadow receiveShadow><Mat c={BLACK} r={0.85} side={THREE.DoubleSide} /></mesh>
         <group ref={torso}>
-          {/* Black top over a pink striped shirt */}
-          <Top />
+          {/* Short black dress */}
+          <Bodice />
           {/* Small gold necklace with a cross */}
-          <Tube rad={0.0065} c="#e3ab2b" m={0.75} r={0.28} pts={[onKnit(-0.09, 0.6), onKnit(-0.055, 0.54), onKnit(0, 0.475), onKnit(0.055, 0.54), onKnit(0.09, 0.6)]} />
-          <group position={onKnit(0, 0.42, 0.016)} rotation={[-0.14, 0, 0]}>
+          <Tube rad={0.0065} c="#e3ab2b" m={0.75} r={0.28} pts={[onKnit(-0.09, 0.6), onKnit(-0.055, 0.54), onKnit(0, 0.47, 0.026), onKnit(0.055, 0.54), onKnit(0.09, 0.6)]} />
+          <group position={onKnit(0, 0.42, 0.03)} rotation={[-0.14, 0, 0]}>
             <Box a={[0.021, 0.1, 0.016]} c="#e3ab2b" m={0.75} r={0.28} rad={0.006} />
             <Box a={[0.066, 0.021, 0.016]} position={[0, 0.017, 0]} c="#e3ab2b" m={0.75} r={0.28} rad={0.006} />
           </group>
@@ -458,14 +471,14 @@ export function Character({ layout, still }: { layout: Layout; still: boolean })
           {([[upL, 1], [upR, -1]] as const).map(([ref, s]) => (
             <group key={s} ref={ref}>
               <Ball s={0.105} c={BLACK} r={0.95} />
-              <Cyl a={[0.1, 0.088, UPPER]} position={[0, -UPPER / 2, 0]} c={BLACK} r={0.95} />
+              <Cyl a={[0.103, 0.112, 0.17]} position={[0, -0.085, 0]} c={BLACK} r={0.95} />
+              <Cyl a={[0.076, 0.068, UPPER]} position={[0, -UPPER / 2, 0]} c={SKIN} />
             </group>
           ))}
           {([[loL, 1], [loR, -1]] as const).map(([ref, s]) => (
             <group key={s} ref={ref}>
-              <Ball s={0.088} c={BLACK} r={0.95} />
-              <Cyl a={[0.088, 0.084, FORE - 0.11]} position={[0, -(FORE - 0.11) / 2, 0]} c={BLACK} r={0.95} />
-              <Cuff s={s} />
+              <Ball s={0.068} c={SKIN} />
+              <Cyl a={[0.068, 0.047, FORE]} position={[0, -FORE / 2, 0]} c={SKIN} />
               <Hand s={s} />
             </group>
           ))}

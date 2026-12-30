@@ -132,7 +132,7 @@ export function Showcase({ demo }: { demo?: boolean }) {
 
       <footer>
         <div className="status">
-          <p role="status">{done ? 'All 10 tested. Release approved!' : count ? `${count} of ${items.length} tested` : 'Test everything: click an object to give it its colour'}</p>
+          <p role="status">{done ? `All ${items.length} tested. Release approved!` : count ? `${count} of ${items.length} tested` : 'Test everything: click an object to give it its colour'}</p>
           <button onClick={() => { select(null); playRandom() }}>Surprise me</button>
         </div>
         <ul ref={run}>

@@ -4,6 +4,7 @@ import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import type { Action, ItemId } from '@/lib/content'
 import { useStore } from '@/lib/store'
+import { Cadillac } from './Cadillac'
 import { Ball, Box, Cyl, damp, Lathe, Tone, Torus, Tube, Txt, type Mix, type V3 } from './kit'
 import { Clipboard, Coffee, Laptop, Megaphone, SprayCan, Umbrella } from './props'
 
@@ -36,11 +37,12 @@ export const WIDE: Layout = {
   checklist: { p: [1.75, 0, 2.65], r: -0.25 },
   server: { p: [2.75, 0, 0.1], r: -0.35 },
   umbrella: { p: [4.2, 0, 0.95], r: -0.4 },
+  cadillac: { p: [0, 0.5, -1.95], r: -0.2, s: 1.12 },
   podium: [0, 0.85],
   stand: {
     desk: [-1.25, 1.95, -0.12], laptop: [-1.25, 1.95, -0.05], books: [-1.25, 1.95, 0], spray: [-1.25, 1.95, 0],
     sign: [-3.1, 2, -0.05], megaphone: [-2, 2.3, 0.05], bowl: [-1.45, 1.75, 0], checklist: [0.6, 2.35, 0.05],
-    server: [1.4, 0.85, 1.3], umbrella: [2.9, 1.8, 0],
+    server: [1.4, 0.85, 1.3], umbrella: [2.9, 1.8, 0], cadillac: [0.55, -0.5, Math.PI / 2 - 0.2],
   },
 }
 export const TALL: Layout = {
@@ -51,16 +53,28 @@ export const TALL: Layout = {
   checklist: { p: [1.15, 0, 2.4], r: -0.3, s: 0.9 },
   server: { p: [1.95, 0, -0.35], r: -0.35 },
   umbrella: { p: [2.35, 0, 1.05], r: -0.4, s: 0.72 },
+  cadillac: { p: [0, 0, -1.55], r: -0.2, s: 0.76 },
   podium: [0, 0.2],
   stand: {
     desk: [-0.75, 1.6, -0.1], laptop: [-0.75, 1.6, 0], books: [-0.75, 1.6, 0], spray: [-0.75, 1.6, 0],
     sign: [-1.5, 1.35, 0.1], megaphone: [-1, 1.7, 0.1], bowl: [-0.75, 1.4, 0], checklist: [0.2, 1.75, 0.05],
-    server: [0.75, 0.85, 1.35], umbrella: [1.2, 1.5, 0],
+    server: [0.75, 0.85, 1.35], umbrella: [1.2, 1.5, 0], cadillac: [0.4, -0.5, Math.PI / 2 - 0.2],
   },
 }
 
 /** The character writes this every frame; the scenery reads it. */
-export const actor = { x: 0, y: PODIUM.h, z: 0, k: 1.16, held: null as ItemId | null, arrived: false }
+export const SIZE = 1.16
+export const actor = {
+  x: 0, y: PODIUM.h, z: 0, k: SIZE, held: null as ItemId | null, arrived: false,
+  /** Where her hands hold the Cadillac's roll-down bar, in world space. */
+  bar: new THREE.Vector3(), pulling: false,
+}
+
+/** Her seat on the Cadillac's mat: world position of the mat top, and how big she is there. */
+export function seat({ p, r = 0, s = 1 }: Place) {
+  const x = 0.6 * s
+  return { x: p[0] + Math.cos(r) * x, y: p[1] + 0.995 * s, z: p[2] - Math.sin(r) * x, k: (SIZE * s) / 1.12 }
+}
 
 /** Which item leaves its place while she is holding it. */
 export const HELD: Partial<Record<Action, ItemId>> = {
@@ -81,7 +95,7 @@ function Pick({ id, place, children, hit }: { id: ItemId; place: Place; children
     mix.value = Math.abs(next - (on ? 1 : 0)) < 0.002 ? (on ? 1 : 0) : next
     if (!g.current) return
     const held = actor.held === id
-    const target = held ? 0.0001 : (place.s ?? 1) * (s.hovered === id ? 1.07 : 1)
+    const target = held ? 0.0001 : (place.s ?? 1) * (s.hovered === id && id !== 'cadillac' ? 1.07 : 1)
     const k = damp(g.current.scale.x, target, 12, d)
     g.current.scale.setScalar(k)
     g.current.visible = k > 0.02
@@ -283,9 +297,10 @@ function Books() {
   )
 }
 
-export function Items({ layout: L }: { layout: Layout }) {
+export function Items({ layout: L, still }: { layout: Layout; still: boolean }) {
   return (
     <>
+      <Pick id="cadillac" place={L.cadillac} hit={{ a: [5.8, 3.4, 1.4], p: [0, 1.7, 0] }}><Cadillac still={still} /></Pick>
       <Pick id="sign" place={L.sign} hit={{ a: [1.35, 1.9, 0.5], p: [0, 0.95, 0] }}><Sign /></Pick>
       <Pick id="desk" place={L.desk} hit={{ a: [2.6, 0.92, 1], p: [0, 0.45, 0] }}><Desk /></Pick>
       <Pick id="laptop" place={L.laptop} hit={{ a: [0.7, 0.5, 0.5], p: [0, 0.25, -0.05] }}>

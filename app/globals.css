@@ -36,9 +36,9 @@ a { color: inherit; text-underline-offset: 3px; }
 .status { display: flex; justify-content: center; align-items: center; gap: 16px; padding: 0 16px 10px; font-weight: 600; font-size: 15px; }
 .status button { flex: none; min-height: 44px; padding: 0 18px; border: 0; border-radius: 22px; background: var(--ink); color: var(--cream); font-weight: 600; white-space: nowrap; }
 .status button:hover { background: var(--pink); }
-.show footer ul { position: relative; display: flex; gap: 8px; width: fit-content; max-width: 100%; margin: 0 auto; padding: 3px 16px; overflow-x: auto; scrollbar-width: none; }
+.show footer ul { position: relative; display: flex; gap: 6px; width: fit-content; max-width: 100%; margin: 0 auto; padding: 3px 16px; overflow-x: auto; scrollbar-width: none; }
 .show footer li { flex: none; }
-.show footer li button { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 13px; border: 0; border-radius: 12px; background: rgb(255 250 234 / .62); font-size: 14px; font-weight: 600; white-space: nowrap; transition: background .15s; }
+.show footer li button { display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 11px; border: 0; border-radius: 12px; background: rgb(255 250 234 / .62); font-size: 14px; font-weight: 600; white-space: nowrap; transition: background .15s; }
 .show footer li button:hover, .show footer li button.hot { background: var(--cream); }
 .show footer li button.ok svg { color: var(--pink); }
 .show footer li button[aria-pressed=true] { background: var(--ink); color: var(--cream); }
