@@ -1,7 +1,8 @@
 'use client'
 // Objects that can sit on the platform or be held by the character.
+import { useMemo } from 'react'
 import * as THREE from 'three'
-import { Ball, Box, Cyl, Lathe, Mat, Tone, Torus, Tube, Txt, type Mix } from './kit'
+import { Ball, Box, Cyl, Lathe, Mat, textGeo, Tone, Torus, Tube, Txt, type Mix } from './kit'
 
 export function Bug({ color = '#d6338a' }: { color?: string }) {
   return (
@@ -148,6 +149,30 @@ export function Coffee() {
       <Cyl a={[0.088, 0.082, 0.08]} position={[0, 0.294, 0]} c="#e9eef2" m={0.6} r={0.28} />
       <Cyl a={[0.096, 0.096, 0.013]} position={[0, 0.34, 0]} c="#e9eef2" m={0.6} r={0.28} />
       <Ball s={0.02} position={[0, 0.36, 0]} c="#ff6fae" />
+    </Tone>
+  )
+}
+
+/** A pastel pink water bottle with "shishi" printed around the front. Pink from the start. Origin: base. */
+export function Bottle() {
+  const R = 0.135
+  const name = useMemo(() => {
+    const g = textGeo('shishi', 0.08, 0.008, 0.002).clone(), p = g.attributes.position
+    for (let i = 0; i < p.count; i++) {
+      const a = p.getX(i) / R, r = R + p.getZ(i)
+      p.setXYZ(i, Math.sin(a) * r, p.getY(i), Math.cos(a) * r)
+    }
+    g.computeVertexNormals()
+    return g
+  }, [])
+  return (
+    <Tone mix={PINK}>
+      <Lathe c="#ffc2d9" r={0.45} pts={[[0.001, 0], [0.115, 0], [0.13, 0.018], [R, 0.05], [R, 0.4], [0.128, 0.44], [0.098, 0.475], [0.001, 0.48]]} />
+      <Cyl a={[R + 0.002, R - 0.002, 0.035]} position={[0, 0.045, 0]} c="#ffffff" r={0.5} />
+      <Cyl a={[0.1, 0.104, 0.075]} position={[0, 0.505, 0]} c="#ffffff" r={0.4} />
+      <Cyl a={[0.104, 0.104, 0.014]} position={[0, 0.482, 0]} c="#ff8fb8" r={0.4} />
+      <Torus a={[0.06, 0.014]} arc={Math.PI} position={[0, 0.54, 0]} c="#ff8fb8" r={0.4} />
+      <mesh geometry={name} position={[0, 0.215, 0]}><Mat c="#e0357f" r={0.5} /></mesh>
     </Tone>
   )
 }

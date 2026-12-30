@@ -5,7 +5,7 @@ const parse = ot.parse ?? ot.default.parse
 const buf = readFileSync('node_modules/@fontsource/anton/files/anton-latin-400-normal.woff')
 const font = parse(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength))
 const glyphs = {}
-for (const ch of 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 -!?+.') {
+for (const ch of 'ABCDEFGHIJKLMNOPQRSTUVWXYZ his0123456789-!?+.') {
   const g = font.charToGlyph(ch)
   const o = []
   for (const c of g.path.commands) {
