@@ -6,10 +6,10 @@ import { useStore } from '@/lib/store'
 import { Ball, Box, Cyl, damp, Tone, Torus, type Mix, type V3 } from './kit'
 
 const BODY = '#c07f45', TRIM = '#e8b878'
-const YELLOW: Mix = { value: 0 }
+const PLAIN: Mix = { value: 0 }
 /** The seven colours of the rainbow: each lamp sends out one ray of each. */
 const LEDS = ['#ff2a2a', '#ff7a00', '#fff04a', '#16c65a', '#1fb6ff', '#2f45e8', '#a02be0'].map((c) => new THREE.Color(c))
-const WHITE = new THREE.Color('#ffffff'), OFF = new THREE.Color('#fff0bd')
+const WHITE = new THREE.Color('#ffffff'), OFF = new THREE.Color('#dff1fb')
 /** Four rings of lenses, like the real lamp: 6 + 12 + 16 + 20. */
 const LENS = [[6, 0.13], [12, 0.235], [16, 0.335], [20, 0.43]].flatMap(([n, r], ring) =>
   Array.from({ length: n }, (_, i) => {
@@ -84,7 +84,7 @@ export function ParLight({ p, yaw, side, still, scale = 1, target }: { p: V3; ya
   })
   const toggle = () => useStore.getState().toggleLights()
   return (
-    <Tone mix={YELLOW}>
+    <Tone mix={PLAIN}>
       <object3D ref={aim} position={target} />
       <group position={p} rotation={[0, yaw, 0]} scale={scale}>
         {/* Stand */}

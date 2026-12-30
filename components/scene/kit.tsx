@@ -8,10 +8,10 @@ import anton from '@/lib/anton.json'
 
 export type V3 = [number, number, number]
 
-/* ---- Tone: untested things are studio yellow, tested things get their colour ---- */
-const DARK = new THREE.Color('#a8700f')
-const MID = new THREE.Color('#f3c140')
-const LIGHT = new THREE.Color('#fff4bd')
+/* ---- Tone: untested things are white and sky blue, tested things get their colour ---- */
+const DARK = new THREE.Color('#3f88bd')
+const MID = new THREE.Color('#93cdee')
+const LIGHT = new THREE.Color('#ffffff')
 export function mono(color: string) {
   const c = new THREE.Color(color)
   const l = Math.sqrt(0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b)

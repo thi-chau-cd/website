@@ -10,7 +10,7 @@ import { Cyl, damp, Lathe, Mat, textGeo, Tone, type Mix, type V3 } from './kit'
 import { ParLight } from './ParLight'
 import { Bug } from './props'
 
-const YELLOW: Mix = { value: 0 }
+const PLAIN: Mix = { value: 0 }
 const isTall = (w: number, h: number) => w / h < 1.1
 
 function Stage({ tall }: { tall: boolean }) {
@@ -31,10 +31,10 @@ function Stage({ tall }: { tall: boolean }) {
   }, [R, cap, words])
   const b = 0.09
   return (
-    <Tone mix={YELLOW}>
+    <Tone mix={PLAIN}>
       <group position={[0, -H, 0]}>
         <Lathe c="#dcae5e" r={0.8} seg={96} pts={[[0.001, 0], [R - 0.03, 0], [R, 0.03], [R, H - b], [R - b * 0.3, H - b * 0.3], [R - b, H], [0.001, H]]} />
-        <mesh geometry={text} position={[0, H / 2 - cap / 2 - 0.02, 0]} castShadow receiveShadow><Mat c="#c07c3a" r={0.7} /></mesh>
+        <mesh geometry={text} position={[0, H / 2 - cap / 2 - 0.02, 0]} castShadow receiveShadow><Mat c="#7a4a1c" r={0.7} /></mesh>
       </group>
       {!tall && (
         <group position={[0, 0, -2]}>
@@ -45,10 +45,30 @@ function Stage({ tall }: { tall: boolean }) {
   )
 }
 
+/** Small round clouds drifting behind the stage: x, y, size. */
+const CLOUDS: [number, number, number][] = [[-3.4, 5.3, 0.6], [5.6, 5.0, 0.6], [-9.4, 3.2, 0.8], [4.4, 0.6, 0.6], [-8.6, 0.9, 0.7], [9.2, 2.2, 0.85]]
+function Clouds({ tall, still }: { tall: boolean; still: boolean }) {
+  const g = useRef<THREE.Group>(null)
+  useFrame(({ clock }) => {
+    if (!still) g.current?.children.forEach((c, i) => { c.position.x = CLOUDS[i][0] * (tall ? 0.42 : 1) + Math.sin(clock.elapsedTime * 0.12 + i * 2) * 0.5 })
+  })
+  return (
+    <group ref={g} position={[0, 0, -5]}>
+      {CLOUDS.map(([x, y, s], i) => (
+        <group key={i} position={[tall ? x * 0.42 : x, tall ? y * 1.15 : y, 0]} scale={tall ? s * 0.75 : s}>
+          {([[0, 0.12, 0.62], [-0.62, -0.08, 0.44], [0.62, -0.06, 0.48], [-1.05, -0.2, 0.28], [1.08, -0.2, 0.3]] as V3[]).map(([a, b, r]) => (
+            <mesh key={a} position={[a, b, 0]} scale={[r, r * 0.86, r * 0.6]}><sphereGeometry args={[1, 28, 20]} /><meshStandardMaterial color="#ffffff" roughness={1} emissive="#ffffff" emissiveIntensity={0.28} /></mesh>
+          ))}
+        </group>
+      ))}
+    </group>
+  )
+}
+
 function Podium({ at }: { at: [number, number] }) {
   const { r, h } = PODIUM
   return (
-    <Tone mix={YELLOW}>
+    <Tone mix={PLAIN}>
       <group position={[at[0], 0, at[1]]}>
         <Lathe c="#fff4cf" r={0.75} seg={72} pts={[[0.001, 0], [r + 0.08, 0], [r + 0.1, 0.03], [r + 0.1, 0.08], [r + 0.07, 0.11], [r, 0.12], [r, h - 0.04], [r - 0.04, h], [0.001, h]]} />
       </group>
@@ -249,22 +269,23 @@ function World({ still }: { still: boolean }) {
   return (
     <>
       <Rig layout={layout} tall={tall} still={still} />
-      <hemisphereLight args={['#fff6da', '#f2cf86', 1.0]} />
+      <hemisphereLight args={['#ffffff', '#fbe6e4', 1.0]} />
       <directionalLight
-        position={[-5, 9, 7]} intensity={2.3} color="#fff4dc" castShadow
+        position={[-5, 9, 7]} intensity={2.3} color="#fffdf8" castShadow
         shadow-mapSize={[2048, 2048]} shadow-bias={-0.0004} shadow-normalBias={0.025} shadow-radius={5}
         shadow-camera-left={-8} shadow-camera-right={8} shadow-camera-top={7} shadow-camera-bottom={-6} shadow-camera-near={1} shadow-camera-far={26}
       />
       <Environment resolution={128} frames={1}>
-        <color attach="background" args={['#d8bd82']} />
-        <Lightformer intensity={3} position={[0, 6, 3]} rotation-x={-Math.PI / 2} scale={[10, 6, 1]} color="#fffaf0" />
-        <Lightformer intensity={2} position={[-7, 2, 3]} rotation-y={Math.PI / 2} scale={[6, 4, 1]} color="#fff0d0" />
-        <Lightformer intensity={1.4} position={[7, 2, 2]} rotation-y={-Math.PI / 2} scale={[6, 4, 1]} color="#ffe0c0" />
+        <color attach="background" args={['#dcdfe2']} />
+        <Lightformer intensity={3} position={[0, 6, 3]} rotation-x={-Math.PI / 2} scale={[10, 6, 1]} color="#ffffff" />
+        <Lightformer intensity={2} position={[-7, 2, 3]} rotation-y={Math.PI / 2} scale={[6, 4, 1]} color="#f0f9ff" />
+        <Lightformer intensity={1.4} position={[7, 2, 2]} rotation-y={-Math.PI / 2} scale={[6, 4, 1]} color="#ffeaf0" />
       </Environment>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.56, 0]} receiveShadow>
-        <planeGeometry args={[60, 60]} /><shadowMaterial color="#9a5c00" opacity={0.34} />
+        <planeGeometry args={[60, 60]} /><shadowMaterial color="#2a6a9c" opacity={0.26} />
       </mesh>
       <Stage tall={tall} />
+      <Clouds tall={tall} still={still} />
       <Podium at={layout.podium} />
       {[-1, 1].map((side) => tall
         ? <ParLight key={`t${side}`} side={side} still={still} p={[side * 2.75, -0.55, -2.3]} yaw={-side * 0.75} scale={0.85} target={[side * 0.4, 0, 0.6]} />

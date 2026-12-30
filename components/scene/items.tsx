@@ -164,8 +164,8 @@ function Desk() {
 
 /* Four-pointed stars that twinkle around the job sign: x, y, size, colour. */
 const STARS: [number, number, number, string][] = [
-  [-0.68, 0.03, 0.17, '#ffffff'], [0.66, -0.02, 0.2, '#ffffff'], [0.7, -0.76, 0.15, '#fff3b0'], [-0.7, -0.72, 0.13, '#ffffff'],
-  [0.4, -0.05, 0.1, '#ff5fa8'], [-0.5, -0.13, 0.09, '#ff5fa8'], [0.52, -0.42, 0.1, '#ffc21a'], [-0.56, -0.44, 0.1, '#ffc21a'], [0, 0.06, 0.12, '#ffffff'], [0.12, -0.8, 0.09, '#ff5fa8'],
+  [-0.68, 0.03, 0.17, '#ffc21a'], [0.66, -0.02, 0.2, '#ffc21a'], [0.7, -0.76, 0.15, '#2f9fe6'], [-0.7, -0.72, 0.13, '#2f9fe6'],
+  [0.4, -0.05, 0.1, '#ff5fa8'], [-0.5, -0.13, 0.09, '#ff5fa8'], [0.52, -0.42, 0.1, '#ffc21a'], [-0.56, -0.44, 0.1, '#ffc21a'], [0, 0.06, 0.12, '#2f9fe6'], [0.12, -0.8, 0.09, '#ff5fa8'],
 ]
 function Sparkle({ still }: { still: boolean }) {
   const stars = useRef<THREE.Group>(null), glint = useRef<THREE.Mesh>(null)

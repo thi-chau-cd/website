@@ -9,6 +9,6 @@ const text = (ext) => out.outputFiles.find((f) => f.path.endsWith(ext)).text
 mkdirSync('preview/dist', { recursive: true })
 writeFileSync('preview/dist/index.html', `<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>Thi Chau 3D portfolio</title>
-<meta name="claude:search" content="An interactive 3D portfolio for a senior QA engineer. A cartoon character with glasses stands on a round yellow studio stage; visitors click a laptop, server, bug spray, broken rice bowl and other objects to colour them in and read about the engineer’s work. Also a personal website, résumé and showcase preview.">
+<meta name="claude:search" content="An interactive 3D portfolio for a senior QA engineer. A cartoon character with glasses stands on a round white and sky-blue studio stage; visitors click a laptop, server, bug spray, broken rice bowl and other objects to colour them in and read about the engineer’s work. Also a personal website, résumé and showcase preview.">
 <meta name="viewport" content="width=device-width,initial-scale=1"><style>${text('.css')}</style></head>
 <body><div id="root"></div><script>${text('.js').replaceAll('</script', '<\\/script')}</script></body></html>`)
