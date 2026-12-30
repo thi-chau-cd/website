@@ -29,14 +29,14 @@ export function Bug({ color = '#d6338a' }: { color?: string }) {
 export function Laptop({ open = 1 }: { open?: number }) {
   return (
     <group>
-      <Box a={[0.66, 0.035, 0.44]} position={[0, 0, -0.22]} c="#d9dde2" r={0.35} m={0.4} rad={0.016} />
-      <Box a={[0.56, 0.01, 0.2]} position={[0, 0.02, -0.17]} c="#3a4150" rad={0.004} />
-      <Box a={[0.2, 0.008, 0.12]} position={[0, 0.02, -0.35]} c="#c3c9d1" rad={0.003} />
+      <Box a={[0.66, 0.035, 0.44]} position={[0, 0, -0.22]} c="#f9bdd2" r={0.45} rad={0.016} />
+      <Box a={[0.56, 0.01, 0.2]} position={[0, 0.02, -0.17]} c="#d9739b" rad={0.004} />
+      <Box a={[0.2, 0.008, 0.12]} position={[0, 0.02, -0.35]} c="#fbd9e5" rad={0.003} />
       <group rotation={[-Math.PI / 2 + open * 1.9, 0, 0]} position={[0, 0.02, 0]}>
-        <Box a={[0.66, 0.44, 0.028]} position={[0, 0.22, 0]} c="#d9dde2" r={0.35} m={0.4} rad={0.014} />
+        <Box a={[0.66, 0.44, 0.028]} position={[0, 0.22, 0]} c="#f9bdd2" r={0.45} rad={0.014} />
         <Box a={[0.6, 0.38, 0.006]} position={[0, 0.22, -0.016]} c="#20303f" glow="#58c7d8" glowK={0.5} rad={0.003} />
         <group position={[0, 0.2, 0.02]}>
-          <Txt text="QA" cap={0.12} depth={0.006} c="#d6338a" position={[-0.14, -0.03, 0]} />
+          <Txt text="QA" cap={0.12} depth={0.006} c="#c21e74" position={[-0.14, -0.03, 0]} />
           <group position={[0.13, 0.03, 0]} rotation={[Math.PI / 2, 0, 0]} scale={0.55}><Bug /></group>
         </group>
       </group>

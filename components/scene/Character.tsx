@@ -44,7 +44,7 @@ function pose(a: Action, t: number, line: number): Pose {
         face: { mouth: 'grin', brow: 0.4 } }
     case 'work':
       return { ...rest, l: [0.22, 0.2, 0.36], r: [-0.1 + S(t * 13) * 0.05, 0.3 + Math.abs(S(t * 17)) * 0.035, 0.32], head: [0.2, 0.05 + S(t * 0.9) * 0.05, 0.03],
-        face: { lookY: -0.8, mouth: t % 5 > 3.6 ? 'grin' : 'smile' }, prop: 'laptop', at: [0.02, 0.23, 0.53], rot: [0.12, 0.12, 0] }
+        face: { lookY: -0.8, mouth: t % 5 > 3.6 ? 'grin' : 'smile' }, prop: 'laptop', at: [0.02, 0.23, 0.6], rot: [0.12, 0.12, 0] }
     case 'coffee': {
       const sip = t % 4 > 1.6 && t % 4 < 3.2
       return { ...rest, r: sip ? [-0.14, 0.82, 0.6] : [-0.24, 0.32, 0.5], l: [0.4, 0.04, 0.14], head: sip ? [-0.12, 0, 0] : [0.04, 0.08, 0.05],
@@ -476,7 +476,7 @@ export function Character({ layout, still }: { layout: Layout; still: boolean })
       const mine = name === s.prop || (name === 'pencil' && s.prop === 'clipboard')
       o.visible = mine && s.propK > 0.03
       if (!mine) continue
-      o.scale.setScalar(s.propK * (name === 'umbrella' ? 1.35 : name === 'megaphone' ? 1.1 : 1))
+      o.scale.setScalar(s.propK * (name === 'umbrella' ? 1.35 : name === 'megaphone' ? 1.1 : name === 'laptop' ? 1.18 : 1))
       if (name === 'pencil') { o.position.set(s.r.x + 0.02, s.r.y - 0.06, s.r.z + 0.05); o.rotation.set(-0.5, 0, 0.5) }
       else if (p.at && p.prop === s.prop) { o.position.set(...p.at); o.rotation.set(...p.rot!) }
       else if (name === 'spray') { o.position.set(s.r.x, s.r.y - 0.28, s.r.z + 0.1); o.rotation.set(-0.25, -0.5, 0) }

@@ -27,12 +27,12 @@ const SEAT = { x: -0.2, z: -0.82, h: 0.6 }
 const deskSet = (desk: Place) => ({
   desk,
   books: onDesk(desk, -0.93, 0.08, 0.15, 0.7),
-  laptop: onDesk(desk, SEAT.x, 0.12, 0, 1),
-  spray: onDesk(desk, 0.42, 0.16, 0, 0.85),
+  laptop: onDesk(desk, SEAT.x, 0.13, 0, 1.32),
+  spray: onDesk(desk, 0.44, 0.2, 0, 0.8),
 })
 
 export const WIDE: Layout = {
-  ...deskSet({ p: [-2.75, 0, 0.5], r: 0.16 }),
+  ...deskSet({ p: [-2.78, 0, 0.58], r: 0.16, s: 1.14 }),
   sign: { p: [-4.5, 0, 1.55], r: 0.35 },
   megaphone: { p: [-3, 0, 2.95], r: 0.5 },
   bowl: { p: [-1.45, 0, 3.05] },
@@ -48,8 +48,8 @@ export const WIDE: Layout = {
   },
 }
 export const TALL: Layout = {
-  ...deskSet({ p: [-1.7, 0, 0.45], r: 0.3, s: 0.72 }),
-  sign: { p: [-1.95, 0, -1.15], r: 0.25 },
+  ...deskSet({ p: [-1.64, 0, 0.5], r: 0.3, s: 0.82 }),
+  sign: { p: [-1.95, 0, -1.2], r: 0.25, s: 1.32 },
   megaphone: { p: [-2, 0, 1.85], r: 0.5, s: 0.85 },
   bowl: { p: [-0.75, 0, 2.55], s: 0.9 },
   checklist: { p: [1.15, 0, 2.4], r: -0.3, s: 0.9 },
@@ -59,7 +59,7 @@ export const TALL: Layout = {
   podium: [0, 0.2],
   stand: {
     desk: [-0.75, 1.6, -0.1], laptop: [-0.75, 1.6, 0], books: [-0.75, 1.6, 0], spray: [-0.75, 1.6, 0],
-    sign: [-1.5, 1.35, 0.1], megaphone: [-1, 1.7, 0.1], bowl: [-0.75, 1.4, 0], checklist: [0.2, 1.75, 0.05],
+    sign: [-0.35, 1.45, -0.1], megaphone: [-1, 1.7, 0.1], bowl: [-0.75, 1.4, 0], checklist: [0.2, 1.75, 0.05],
     server: [0.75, 0.85, 1.35], umbrella: [1.2, 1.5, 0], cadillac: [0.4, -0.5, Math.PI / 2 - 0.2],
   },
 }
@@ -77,7 +77,7 @@ export const actor = {
 /** Her seat on the desk chair, and where she stands just before she hops on. */
 export function chair(desk: Place) {
   const s = desk.s ?? 1, { p } = onDesk(desk, SEAT.x, SEAT.z), b = onDesk(desk, 0.55, -0.85).p
-  return { x: p[0], y: SEAT.h * s, z: p[2], k: SIZE * s, beside: [b[0], b[2]] as [number, number] }
+  return { x: p[0], y: SEAT.h * s, z: p[2], k: SIZE * Math.min(s, 1.04), beside: [b[0], b[2]] as [number, number] }
 }
 /** The next point to walk to, so that she goes around the desk and never through it. */
 export function route(desk: Place, x: number, z: number, to: [number, number], sitting: boolean): [number, number] {
@@ -436,7 +436,7 @@ export function Items({ layout: L, still }: { layout: Layout; still: boolean }) 
       <Pick id="desk" place={L.desk} hit={{ a: [2.6, 0.92, 1], p: [0, 0.45, 0] }}><Desk /><Chair /></Pick>
       <KeyCaps place={L.laptop} still={still} />
       <Pick id="laptop" place={L.laptop} hit={{ a: [0.7, 0.5, 0.5], p: [0, 0.25, -0.05] }}>
-        <Laptop />
+        <Tone mix={LOUD}><Laptop /></Tone>
       </Pick>
       <Pick id="megaphone" place={L.megaphone} hit={{ a: [0.7, 0.7, 0.8], p: [0, 0.3, 0] }}>
         <group position={[0, 0.17, 0]} rotation={[-0.35, 0.4, 0]} scale={1.2}><Megaphone /></group>

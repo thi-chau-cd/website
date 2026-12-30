@@ -113,7 +113,7 @@ input:focus, textarea:focus { border-color: var(--pink); outline: 0; }
   @keyframes rise { from { opacity: 0; translate: 0 40px; } }
   .panel h2 { font-size: 28px; }
   .has-panel footer { display: none; }
-  .has-panel header p { display: none; }
+  .has-panel header p, .has-panel .lights { display: none; }
   .status { justify-content: space-between; font-size: 14px; line-height: 1.35; }
   .bubble { max-width: 150px; font-size: 14px; padding: 8px 12px; }
   .bubble.loud { font-size: 21px; }
