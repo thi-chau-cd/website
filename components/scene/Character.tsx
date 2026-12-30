@@ -35,26 +35,26 @@ const rest: Pose = { l: [0.42, 0.02, 0.1], r: [-0.42, 0.02, 0.1], head: [0, 0, 0
 function pose(a: Action, t: number, line: number): Pose {
   switch (a) {
     case 'wave':
-      return { ...rest, l: [0.4, 0.1, 0.12], r: [-0.55 + S(t * 9) * 0.09, 0.78, 0.4], head: [0, 0, S(t * 2.2) * 0.07], hop: Math.abs(S(t * 4.5)) * 0.03,
+      return { ...rest, l: [0.4, 0.1, 0.12], r: [-0.55 + S(t * 9) * 0.09, 0.86, 0.36], head: [0, 0, S(t * 2.2) * 0.07], hop: Math.abs(S(t * 4.5)) * 0.03,
         face: { mouth: 'grin', brow: 0.4 } }
     case 'work':
       return { ...rest, l: [0.22, 0.2, 0.36], r: [-0.1 + S(t * 13) * 0.05, 0.3 + Math.abs(S(t * 17)) * 0.035, 0.32], head: [0.2, 0.05 + S(t * 0.9) * 0.05, 0.03],
         face: { lookY: -0.8, mouth: t % 5 > 3.6 ? 'grin' : 'smile' }, prop: 'laptop', at: [0.02, 0.23, 0.53], rot: [0.12, 0.12, 0] }
     case 'coffee': {
       const sip = t % 4 > 1.6 && t % 4 < 3.2
-      return { ...rest, r: sip ? [-0.14, 0.7, 0.62] : [-0.24, 0.32, 0.5], l: [0.4, 0.04, 0.14], head: sip ? [-0.12, 0, 0] : [0.04, 0.08, 0.05],
+      return { ...rest, r: sip ? [-0.14, 0.82, 0.6] : [-0.24, 0.32, 0.5], l: [0.4, 0.04, 0.14], head: sip ? [-0.12, 0, 0] : [0.04, 0.08, 0.05],
         face: { open: sip ? 0 : 1, mouth: sip ? 'flat' : 'smile', red: sip ? 0.5 : 0 }, prop: 'coffee' }
     }
     case 'yawn': {
       const k = THREE.MathUtils.smoothstep(t % 4.2, 0.3, 1.3) * (1 - THREE.MathUtils.smoothstep(t % 4.2, 2.9, 3.6))
-      return { ...rest, r: [-0.22 - 0.16 * (1 - k), 0.05 + k * 0.6, 0.12 + k * 0.52], l: [0.44 + k * 0.24, 0.05 + k * 0.72, 0.1 + k * 0.28], head: [-0.24 * k, 0, 0.1 * k], lean: [-0.08 * k, 0, 0.04 * k],
+      return { ...rest, r: [-0.22 - 0.16 * (1 - k), 0.05 + k * 0.72, 0.12 + k * 0.5], l: [0.44 + k * 0.24, 0.05 + k * 0.72, 0.1 + k * 0.28], head: [-0.24 * k, 0, 0.1 * k], lean: [-0.08 * k, 0, 0.04 * k],
         face: { open: k > 0.3 ? 0 : 0.45, mouth: k > 0.1 ? 'open' : 'flat', size: k, brow: 0.7 * k }, prop: null }
     }
     case 'angry':
       return { ...rest, l: [0.36, 0.12, 0.1], r: [-0.36, 0.12, 0.1], head: [0.1, S(t * 14) * 0.05, 0], lean: [0.07, 0, 0], stomp: Math.max(0, S(t * 8)),
         face: { brow: -1, mouth: t % 2 > 1.1 ? 'open' : 'frown', size: 0.45, red: 1, open: 0.86 }, prop: null }
     case 'bowl': {
-      if (line < 1) return { ...rest, l: [0.17, 0.62, 0.55], r: [-0.17, 0.62, 0.55], head: [0.28, 0, S(t * 5) * 0.05], lean: [0.12, 0, 0], drop: 0.1, face: { brow: 1, mouth: 'open', size: 0.4, lookY: -1 }, prop: null }
+      if (line < 1) return { ...rest, l: [0.17, 0.74, 0.55], r: [-0.17, 0.74, 0.55], head: [0.28, 0, S(t * 5) * 0.05], lean: [0.12, 0, 0], drop: 0.1, face: { brow: 1, mouth: 'open', size: 0.4, lookY: -1 }, prop: null }
       if (line < 2) return { ...rest, l: [0.2 + S(t * 6) * 0.05, 0.14, 0.56], r: [-0.2 - S(t * 6) * 0.05, 0.14, 0.56], head: [0.3, 0, 0], lean: [0.22, 0, 0], drop: 0.17, face: { mouth: 'flat', lookY: -1 }, prop: null }
       return { ...rest, l: [0.66, 0.76, 0.38], r: [-0.66, 0.76, 0.38], hop: Math.abs(S(t * 6)) * 0.12, face: { mouth: 'grin', open: 0, brow: 0.6 }, prop: null }
     }
@@ -73,7 +73,7 @@ function pose(a: Action, t: number, line: number): Pose {
       return { ...rest, r: [-0.4, 0.5, 0.42], l: [0.55, 0.42 + S(t * 3) * 0.05, 0.34], head: [-0.06, 0.05, S(t * 1.8) * 0.06], hop: Math.abs(S(t * 3)) * 0.04, face: { mouth: 'grin', lookY: 0.4 }, prop: 'umbrella' }
     case 'shout': {
       const k = 0.5 + 0.5 * S(t * 10)
-      return { ...rest, r: [-0.2, 0.62, 0.56], l: [0.66, 0.72 + S(t * 10) * 0.05, 0.38], head: [-0.05, -0.12, 0], lean: [-0.04, -0.1, 0], hop: k * 0.035,
+      return { ...rest, r: [-0.2, 0.74, 0.56], l: [0.66, 0.72 + S(t * 10) * 0.05, 0.38], head: [-0.05, -0.12, 0], lean: [-0.04, -0.1, 0], hop: k * 0.035,
         face: { mouth: 'open', size: 0.4 + k * 0.5, brow: -0.5, open: 0.9 }, prop: 'megaphone' }
     }
     case 'read':
@@ -260,7 +260,7 @@ function BubbleAnchor({ show }: { show: { current: boolean } }) {
     el.style.top = `${y}px`
     el.dataset.on = String(show.current)
   })
-  return <group ref={g} position={[0.62, 2.5, 0.3]} />
+  return <group ref={g} position={[0.62, 2.66, 0.3]} />
 }
 
 export function Character({ layout, still }: { layout: Layout; still: boolean }) {
@@ -453,7 +453,7 @@ export function Character({ layout, still }: { layout: Layout; still: boolean })
             <Box a={[0.021, 0.1, 0.016]} c="#e3ab2b" m={0.75} r={0.28} rad={0.006} />
             <Box a={[0.066, 0.021, 0.016]} position={[0, 0.017, 0]} c="#e3ab2b" m={0.75} r={0.28} rad={0.006} />
           </group>
-          <Cyl a={[0.09, 0.1, 0.16]} position={[0, 0.68, 0]} c={SKIN} />
+          <Cyl a={[0.078, 0.092, 0.36]} position={[0, 0.76, 0]} c={SKIN} />
 
           {([[upL, 1], [upR, -1]] as const).map(([ref, s]) => (
             <group key={s} ref={ref}>
@@ -470,7 +470,7 @@ export function Character({ layout, still }: { layout: Layout; still: boolean })
             </group>
           ))}
 
-          <group ref={head} position={[0, 0.74, 0]}>
+          <group ref={head} position={[0, 0.89, 0]}>
             <group position={[0, 0.65, 0.02]}>
               <Head texture={texture} />
               <group ref={steam} visible={false}>
@@ -489,7 +489,7 @@ export function Character({ layout, still }: { layout: Layout; still: boolean })
           </group>
           <group ref={hold('clipboard')} visible={false}><Clipboard done={2} /></group>
           <group ref={hold('pencil')} visible={false}><Pencil /></group>
-          <group ref={hold('umbrella')} visible={false}><Umbrella lift={0.72} /></group>
+          <group ref={hold('umbrella')} visible={false}><Umbrella lift={0.86} /></group>
           <group ref={hold('book')} visible={false}><OpenBook /></group>
           <group ref={hold('coffee')} visible={false}><Coffee /></group>
           <group ref={hold('steth')} visible={false}>

@@ -1,12 +1,14 @@
 'use client'
 import { useMemo } from 'react'
 import * as THREE from 'three'
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { Ball, Mat, Tube, type V3 } from './kit'
 
 export const SKIN = '#ffe2cd'
 const HAIR = '#33272a'
 const HAIR2 = '#3f3132'
 const UNDER = '#211819'
+const SHINE = '#5a4543'
 
 /** Chibi head: full cheeks, soft little chin. */
 function shape(v: THREE.Vector3) {
@@ -50,30 +52,52 @@ function at(az: number, el: number, r = 1): THREE.Vector3 {
 
 /** A sculpted strand: an ellipse swept along a curve, lying on the head, tapering to a tip. */
 function lock(points: THREE.Vector3[], w: number, th: number, root = 0.35) {
-  const curve = new THREE.CatmullRomCurve3(points)
-  const N = 30, M = 12
-  const pos: number[] = [], idx: number[] = []
-  const t = new THREE.Vector3(), n = new THREE.Vector3(), b = new THREE.Vector3(), q = new THREE.Vector3()
-  for (let i = 0; i <= N; i++) {
-    const s = i / N
-    const p = curve.getPoint(s)
-    curve.getTangent(s, t)
-    n.copy(p).setY(p.y * 0.6)
+  const path = strand(points, w, th, root)
+  // Grooves along the length read as bundles of hair.
+  const ridge = (a: number) => 1 + 0.075 * Math.cos(a * 11) + 0.05 * Math.cos(a * 19 + w * 40)
+  const main = sweep(path, 44, ridge)
+  // Loose hairs lying over the lock, each on its own line.
+  const fine = Array.from({ length: 6 }, (_, i) => {
+    const seed = Math.sin((i + 1) * 12.9898 + w * 311 + points[0].x * 57 + points[2].z * 91) * 43758.5453
+    const rnd = seed - Math.floor(seed)
+    const off = -0.78 + (1.56 * (i + rnd * 0.8)) / 5.8
+    const sway = (rnd - 0.5) * 0.25
+    return sweep(path.map(({ p, b, n, k, w: kw, th: kt }, j) => {
+      const s = j / (path.length - 1), o = THREE.MathUtils.clamp(off + Math.sin(s * 5 + rnd * 6) * sway * 0.5, -0.92, 0.92)
+      const q = p.clone().addScaledVector(b, o * kw * k).addScaledVector(n, Math.sqrt(1 - o * o) * kt * k * 1.04)
+      const r = 0.0085 + 0.006 * rnd
+      return { p: q, b, n, k: Math.min(1, 0.35 + s * 3) * (s > 0.7 ? Math.max(1 - ((s - 0.7) / 0.3) ** 2, 0.08) : 1), w: r * 1.5, th: r }
+    }), 6)
+  })
+  return { main, fine }
+}
+
+type Ring = { p: THREE.Vector3; b: THREE.Vector3; n: THREE.Vector3; k: number; w: number; th: number }
+function strand(points: THREE.Vector3[], w: number, th: number, root: number): Ring[] {
+  const curve = new THREE.CatmullRomCurve3(points), N = 28
+  return Array.from({ length: N + 1 }, (_, i) => {
+    const s = i / N, p = curve.getPoint(s), t = curve.getTangent(s)
+    const n = p.clone().setY(p.y * 0.6)
     n.addScaledVector(t, -n.dot(t)).normalize()
-    b.crossVectors(t, n)
+    const b = new THREE.Vector3().crossVectors(t, n)
     const grow = root + (1 - root) * Math.sin(Math.min(s / 0.45, 1) * Math.PI * 0.5)
     const tip = s > 0.45 ? Math.pow(Math.cos(((s - 0.45) / 0.55) * Math.PI * 0.5), 0.5) : 1
-    const k = Math.max(grow * tip, 0.02)
+    return { p, b, n, k: Math.max(grow * tip, 0.02), w, th }
+  })
+}
+function sweep(rings: Ring[], M: number, ridge = (_: number) => 1) {
+  const pos: number[] = [], idx: number[] = [], q = new THREE.Vector3()
+  rings.forEach(({ p, b, n, k, w, th }, i) => {
     for (let j = 0; j < M; j++) {
-      const a = (j / M) * Math.PI * 2
-      q.copy(p).addScaledVector(b, Math.cos(a) * w * k).addScaledVector(n, Math.sin(a) * th * k)
+      const a = (j / M) * Math.PI * 2, r = k * ridge(a)
+      q.copy(p).addScaledVector(b, Math.cos(a) * w * k).addScaledVector(n, Math.sin(a) * th * r)
       pos.push(q.x, q.y, q.z)
-      if (i < N) {
+      if (i < rings.length - 1) {
         const c = i * M + j, d = i * M + ((j + 1) % M)
         idx.push(c, d, c + M, d, d + M, c + M)
       }
     }
-  }
+  })
   const g = new THREE.BufferGeometry()
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
   g.setIndex(idx)
@@ -111,8 +135,11 @@ function capGeo() {
 
 /** Full, bouncy hair to the shoulders, with a soft fringe swept across the forehead. */
 function hair() {
-  const out: { g: THREE.BufferGeometry; c: string }[] = []
-  const add = (g: THREE.BufferGeometry, c = HAIR) => out.push({ g, c })
+  const by: Record<string, THREE.BufferGeometry[]> = { [HAIR]: [], [HAIR2]: [], [SHINE]: [], [UNDER]: [] }
+  const add = ({ main, fine }: ReturnType<typeof lock>, c = HAIR) => {
+    by[c].push(main)
+    fine.forEach((g, i) => by[i % 3 === 2 ? UNDER : SHINE].push(g))
+  }
   const v = (x: number, y: number, z: number) => new THREE.Vector3(x * 1.09, y, z * 1.06)
   // Same as `at`, lifted off the head for volume, most of all at the crown.
   const h = (az: number, el: number, r: number) => at(az, el, r + 0.055 + 0.05 * THREE.MathUtils.smoothstep(el, 0, 70))
@@ -138,7 +165,12 @@ function hair() {
     const rad = THREE.MathUtils.degToRad(a), x = Math.sin(rad), z = Math.cos(rad)
     add(lock([h(180 + (a - 180) * 0.5, 80, 1.04), h(a, 48, 1.1), h(a, 12, 1.12), h(a, -24, 1.12), v(x * 0.68, -0.7, z * 0.58), v(x * 0.72, -1.02, z * 0.6), v(x * 0.62, -1.3, z * 0.46)], 0.21, 0.09, 0.75), i % 2 ? HAIR2 : HAIR)
   }
-  return out
+  // A few extra slim locks so the ends break up naturally.
+  for (const s of [-1, 1]) for (const [a, w, len] of [[70, 0.07, 1.12], [88, 0.075, 1.3], [104, 0.07, 1.2], [128, 0.08, 1.36]]) {
+    const rad = THREE.MathUtils.degToRad(a * s), x = Math.sin(rad), z = Math.cos(rad)
+    add(lock([h(a * s, 10, 1.12), h(a * s, -26, 1.16), v(x * 0.76, -0.72, z * 0.66 + 0.02), v(x * 0.83, -len + 0.18, z * 0.72), v(x * 0.7, -len - 0.03, z * 0.62)], w, 0.045, 0.4), a % 4 ? HAIR : HAIR2)
+  }
+  return Object.entries(by).map(([c, list]) => ({ c, g: mergeGeometries(list)! }))
 }
 
 /* Cat-eye frame, drawn for her left eye (x grows outwards) and mirrored for the other. */

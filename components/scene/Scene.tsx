@@ -4,15 +4,16 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { allTested, useStore } from '@/lib/store'
+import { Cadillac } from './Cadillac'
 import { Character } from './Character'
 import { actor, Items, PODIUM, TALL, WIDE, type Layout } from './items'
-import { Cyl, damp, Lathe, Mat, textGeo, Tone, Txt, type Mix, type V3 } from './kit'
+import { Cyl, damp, Lathe, Mat, textGeo, Tone, type Mix, type V3 } from './kit'
 import { Bug } from './props'
 
 const YELLOW: Mix = { value: 0 }
 const isTall = (w: number, h: number) => w / h < 1.1
 
-function Stage({ tall }: { tall: boolean }) {
+function Stage({ tall, still }: { tall: boolean; still: boolean }) {
   const R = tall ? 3.1 : 5.25
   const H = 0.55
   const words = 'SENIOR QA ENGINEER'
@@ -36,15 +37,11 @@ function Stage({ tall }: { tall: boolean }) {
         <mesh geometry={text} position={[0, H / 2 - cap / 2 - 0.02, 0]} castShadow receiveShadow><Mat c="#c07c3a" r={0.7} /></mesh>
       </group>
       {tall ? (
-        <group position={[0, 0, -1.7]}>
-          <Txt text="THI CHAU" cap={1.3} depth={0.34} bevel={0.07} c="#fffef4" r={0.7} position={[0, 4.35, 0]} />
-          {[-2.05, -0.95, 0.75, 2.05].map((x) => <Cyl key={x} a={[0.012, 0.012, 6]} position={[x, 8.4, 0.15]} c="#fffef4" />)}
-        </group>
+        <group position={[0, 0, -1.55]} rotation={[0, -0.2, 0]} scale={0.76}><Cadillac still={still} /></group>
       ) : (
         <group position={[0, 0, -2]}>
-          <Lathe c="#dcae5e" r={0.8} seg={80} pts={[[0.001, 0], [4.35, 0], [4.35, 0.62], [4.28, 0.7], [0.001, 0.7]]} scale={[1, 1, 0.42]} />
-          <Txt text="THI" cap={1.95} depth={0.42} bevel={0.09} c="#fffef4" r={0.7} position={[-2.55, 0.76, 0.1]} />
-          <Txt text="CHAU" cap={1.95} depth={0.42} bevel={0.09} c="#fffef4" r={0.7} position={[2.6, 0.76, 0.1]} />
+          <Lathe c="#dcae5e" r={0.8} seg={80} pts={[[0.001, 0], [4.35, 0], [4.35, 0.42], [4.28, 0.5], [0.001, 0.5]]} scale={[1, 1, 0.42]} />
+          <group position={[0, 0.5, 0.05]} rotation={[0, -0.2, 0]} scale={1.12}><Cadillac still={still} /></group>
         </group>
       )}
     </Tone>
@@ -237,7 +234,7 @@ function Rig({ layout, tall, still }: { layout: Layout; tall: boolean; still: bo
     const tan = Math.tan(THREE.MathUtils.degToRad(cam.fov / 2))
     // Size of the picture to fit, in world units
     let W = tall ? 6.5 : 12.6, H = tall ? 8.6 : 7.3
-    goal.set(0, tall ? 2.9 : 1.45, 0)
+    goal.set(0, tall ? 2.6 : 1.55, 0)
     if (selected) {
       // She walks over to the item, so frame the two of them together.
       const p = layout[selected].p, [x, z] = layout.stand[selected]
@@ -288,7 +285,7 @@ function World({ still }: { still: boolean }) {
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.56, 0]} receiveShadow>
         <planeGeometry args={[60, 60]} /><shadowMaterial color="#9a5c00" opacity={0.34} />
       </mesh>
-      <Stage tall={tall} />
+      <Stage tall={tall} still={still} />
       <Podium at={layout.podium} />
       {!tall && <><StudioLight p={[-6, -0.55, -0.9]} r={0.95} /><StudioLight p={[6, -0.55, -0.9]} r={-0.95} /></>}
       <Items layout={layout} />
