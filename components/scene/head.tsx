@@ -4,20 +4,20 @@ import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { Ball, Mat, Tube, type V3 } from './kit'
 
+const R = 0.7
 export const SKIN = '#ffe2cd'
 const HAIR = '#33272a'
 const HAIR2 = '#3f3132'
 const UNDER = '#211819'
 const SHINE = '#5a4543'
 
-/** Chibi head: full cheeks, soft little chin. */
+/** Chibi head: wide, with full low cheeks and a short, softly flattened chin. */
 function shape(v: THREE.Vector3) {
   const { x, y, z } = v
-  const cheek = 1 + 0.09 * Math.exp(-(((y + 0.36) / 0.24) ** 2))
-  v.set(x * cheek * 0.965, y * (y < 0 ? 1.05 : 0.97), z * (z > 0 ? 0.95 : 1))
+  const low = Math.exp(-(((y + 0.4) / 0.25) ** 2))
+  v.set(x * (1 + 0.165 * low) * 0.975, y < 0 ? y * (1.09 - 0.06 * (y / R) ** 4) : y * 0.97, z * (z > 0 ? 0.95 + 0.05 * low : 1))
   return v
 }
-const R = 0.7
 function headGeo() {
   const g = new THREE.SphereGeometry(R, 72, 56)
   const p = g.attributes.position
@@ -110,7 +110,7 @@ function capGeo() {
   const U = 144, V = 26
   const pos: number[] = [], idx: number[] = []
   // An arch from the centre parting down past the temples.
-  const stops = [[0, 40], [30, 27], [46, 4], [54, -20], [64, -34], [100, -42], [180, -46]]
+  const stops = [[0, 40], [30, 27], [52, 4], [62, -20], [74, -34], [100, -42], [180, -46]]
   const line = (az: number) => {
     const a = Math.abs(az)
     const k = Math.max(stops.findIndex(([x]) => x >= a), 1)
@@ -147,7 +147,7 @@ function hair() {
   for (const s of [-1, 1]) {
     const p = PART * 0.6
     // Curtain beside the face, its tip tucking in under the cheek.
-    add(lock([h(p + s * 5, 66, 1.03), h(p + s * 18, 49, 1.07), h(s * 42, 30, 1.07), h(s * 57, 5, 1.05), h(s * 62, -18, 1.05), at(s * 57, -36, 1.09), at(s * 47, -44, 1.06)], 0.14, 0.06, 0.75), HAIR2)
+    add(lock([h(p + s * 5, 66, 1.03), h(p + s * 18, 49, 1.07), h(s * 46, 30, 1.07), h(s * 63, 5, 1.05), h(s * 72, -18, 1.04), at(s * 74, -36, 1.07), at(s * 68, -50, 1.07)], 0.14, 0.06, 0.75), HAIR2)
     // Over the temple, down to the shoulder.
     add(lock([h(p + s * 6, 77, 1.04), h(s * 40, 54, 1.09), h(s * 68, 24, 1.1), h(s * 78, -8, 1.11), h(s * 80, -36, 1.12), v(s * 0.68, -0.78, 0.2), v(s * 0.71, -1.0, 0.24), v(s * 0.52, -1.2, 0.32)], 0.2, 0.085, 0.75), HAIR)
     // Over the ear.
@@ -209,10 +209,9 @@ export function drawFace(c: CanvasRenderingContext2D, f: Face) {
     c.fillStyle = g
     c.fillRect(s * 0.4 - 0.16, -0.53, 0.32, 0.32)
   }
-  // Nose: barely there
-  c.strokeStyle = 'rgba(214,132,104,.7)'
-  c.lineWidth = 0.012
-  c.beginPath(); c.moveTo(-0.018, -0.335); c.quadraticCurveTo(0, -0.35, 0.018, -0.335); c.stroke()
+  // Soft shade under the little button nose
+  c.fillStyle = 'rgba(214,120,96,.4)'
+  c.beginPath(); c.ellipse(0, -0.348, 0.034, 0.014, 0, 0, 7); c.fill()
 
   const LASH = '#1f1312'
   for (const s of [-1, 1]) {
@@ -269,8 +268,8 @@ export function drawFace(c: CanvasRenderingContext2D, f: Face) {
   }
 
   // Mouth: small, close under the nose
-  const my = f.mouth === 'open' ? -0.455 : -0.44
-  c.strokeStyle = '#b8514c'; c.lineWidth = 0.016
+  const my = f.mouth === 'open' ? -0.485 : -0.475
+  c.strokeStyle = '#d2434a'; c.lineWidth = 0.021
   if (f.mouth === 'open') {
     const w = 0.05 + f.size * 0.045, h = 0.02 + f.size * 0.09
     c.save()
@@ -290,11 +289,27 @@ export function drawFace(c: CanvasRenderingContext2D, f: Face) {
     c.fillStyle = '#f07f7c'; c.beginPath(); c.ellipse(0, my - 0.09, 0.055, 0.035, 0, 0, 7); c.fill()
     c.restore()
   } else {
-    const k = f.mouth === 'smile' ? -0.042 : f.mouth === 'frown' ? 0.045 : 0
-    const w = f.mouth === 'smile' ? 0.07 : 0.05
-    c.fillStyle = 'rgba(226,112,108,.45)'
-    c.beginPath(); c.ellipse(0, my + k * 0.75 - 0.008, w * 0.5, 0.016, 0, 0, 7); c.fill()
-    c.beginPath(); c.moveTo(-w, my - k * 0.3); c.quadraticCurveTo(0, my + k, w, my - k * 0.3); c.stroke()
+    // Closed lips: a soft cupid's bow over a fuller lower lip, corners tucked into the cheeks
+    const up = f.mouth === 'smile' ? 0.04 : f.mouth === 'frown' ? -0.022 : 0.004
+    const w = f.mouth === 'smile' ? 0.104 : 0.078
+    const seam = () => { c.bezierCurveTo(-w * 0.62, my - 0.004, -w * 0.3, my - 0.011, 0, my - 0.012); c.bezierCurveTo(w * 0.3, my - 0.011, w * 0.62, my - 0.004, w, my + up) }
+    const lip = w * 0.86, ly = my + up * 0.62
+    c.fillStyle = '#e0605f'
+    c.beginPath(); c.moveTo(-lip, ly)
+    c.bezierCurveTo(-lip * 0.6, my + 0.012, -lip * 0.36, my + 0.019, -lip * 0.17, my + 0.016); c.quadraticCurveTo(0, my + 0.008, lip * 0.17, my + 0.016)
+    c.bezierCurveTo(lip * 0.36, my + 0.019, lip * 0.6, my + 0.012, lip, ly)
+    c.bezierCurveTo(lip * 0.66, my - 0.028, lip * 0.42, my - 0.056, 0, my - 0.056); c.bezierCurveTo(-lip * 0.42, my - 0.056, -lip * 0.66, my - 0.028, -lip, ly)
+    c.fill()
+    const g = c.createLinearGradient(0, my - 0.01, 0, my - 0.058)
+    g.addColorStop(0, 'rgba(255,150,140,0)'); g.addColorStop(0.5, 'rgba(255,170,160,.55)'); g.addColorStop(1, 'rgba(255,150,140,0)')
+    c.fillStyle = g
+    c.beginPath(); c.ellipse(0, my - 0.033, lip * 0.45, 0.014, 0, 0, 7); c.fill()
+    c.strokeStyle = '#9a3034'; c.lineWidth = 0.0095
+    c.beginPath(); c.moveTo(-w, my + up); seam(); c.stroke()
+    if (f.mouth === 'smile') {
+      c.strokeStyle = 'rgba(176,84,70,.55)'; c.lineWidth = 0.009
+      for (const s of [-1, 1]) { c.beginPath(); c.moveTo(s * (w + 0.002), my + up + 0.016); c.quadraticCurveTo(s * (w + 0.014), my + up + 0.002, s * (w + 0.004), my + up - 0.014); c.stroke() }
+    }
   }
 }
 
@@ -309,6 +324,7 @@ export function Head({ texture }: { texture: THREE.Texture }) {
       {[-1, 1].map((s) => <Ball key={s} s={[0.06, 0.11, 0.08]} position={[s * 0.69, -0.16, 0.03]} c={SKIN} />)}
       <mesh geometry={cap} castShadow receiveShadow><Mat c={UNDER} r={0.6} side={THREE.DoubleSide} /></mesh>
       {locks.map((l, i) => <mesh key={i} geometry={l.g} castShadow receiveShadow><Mat c={l.c} r={0.36} side={THREE.DoubleSide} /></mesh>)}
+      <Ball s={[0.04, 0.033, 0.034]} position={[0, -0.315, 0.605]} c="#fdd2bb" r={0.5} />
       {/* Cat-eye glasses */}
       {frames.map(({ s, rim, top }) => (
         <group key={s}>
