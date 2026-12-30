@@ -14,8 +14,8 @@ const SHINE = '#5a4543'
 /** Chibi head: wide, with full low cheeks and a short, softly flattened chin. */
 function shape(v: THREE.Vector3) {
   const { x, y, z } = v
-  const low = Math.exp(-(((y + 0.4) / 0.25) ** 2))
-  v.set(x * (1 + 0.165 * low) * 0.975, y < 0 ? y * (1.09 - 0.06 * (y / R) ** 4) : y * 0.97, z * (z > 0 ? 0.95 + 0.05 * low : 1))
+  const low = Math.exp(-(((y + 0.5) / 0.28) ** 2))
+  v.set(x * (1 + 0.3 * low) * 0.975, y < 0 ? y * (1.09 - 0.06 * (y / R) ** 4) : y * 0.97, z * (z > 0 ? 0.95 + 0.05 * low + 0.07 * low * Math.exp(-(((Math.abs(x) - 0.4) / 0.2) ** 2)) : 1))
   return v
 }
 function headGeo() {
@@ -289,10 +289,10 @@ export function drawFace(c: CanvasRenderingContext2D, f: Face) {
     c.fillStyle = '#f07f7c'; c.beginPath(); c.ellipse(0, my - 0.09, 0.055, 0.035, 0, 0, 7); c.fill()
     c.restore()
   } else {
-    // Closed lips: a soft cupid's bow over a fuller lower lip, corners tucked into the cheeks
-    const up = f.mouth === 'smile' ? 0.04 : f.mouth === 'frown' ? -0.022 : 0.004
-    const w = f.mouth === 'smile' ? 0.104 : 0.078
-    const seam = () => { c.bezierCurveTo(-w * 0.62, my - 0.004, -w * 0.3, my - 0.011, 0, my - 0.012); c.bezierCurveTo(w * 0.3, my - 0.011, w * 0.62, my - 0.004, w, my + up) }
+    // Closed lips: a soft cupid's bow over a fuller lower lip, with level corners
+    const up = f.mouth === 'smile' ? 0 : f.mouth === 'frown' ? -0.022 : 0.004
+    const w = f.mouth === 'smile' ? 0.094 : 0.078
+    const seam = () => { c.bezierCurveTo(-w * 0.62, my - 0.002, -w * 0.3, my - 0.004, 0, my - 0.007); c.bezierCurveTo(w * 0.3, my - 0.004, w * 0.62, my - 0.002, w, my + up) }
     const lip = w * 0.86, ly = my + up * 0.62
     c.fillStyle = '#e0605f'
     c.beginPath(); c.moveTo(-lip, ly)
@@ -306,10 +306,6 @@ export function drawFace(c: CanvasRenderingContext2D, f: Face) {
     c.beginPath(); c.ellipse(0, my - 0.033, lip * 0.45, 0.014, 0, 0, 7); c.fill()
     c.strokeStyle = '#9a3034'; c.lineWidth = 0.0095
     c.beginPath(); c.moveTo(-w, my + up); seam(); c.stroke()
-    if (f.mouth === 'smile') {
-      c.strokeStyle = 'rgba(176,84,70,.55)'; c.lineWidth = 0.009
-      for (const s of [-1, 1]) { c.beginPath(); c.moveTo(s * (w + 0.002), my + up + 0.016); c.quadraticCurveTo(s * (w + 0.014), my + up + 0.002, s * (w + 0.004), my + up - 0.014); c.stroke() }
-    }
   }
 }
 
