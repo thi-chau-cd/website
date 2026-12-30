@@ -9,7 +9,7 @@ import { actor, HELD, PODIUM, type Layout, type Spot } from './items'
 import { Ball, Box, Cyl, damp, Lathe, Torus, Mat, Tube, type V3 } from './kit'
 import { Clipboard, Coffee, Laptop, Megaphone, OpenBook, Pencil, SprayCan, Umbrella } from './props'
 
-const BLACK = '#29282d', JEANS = '#f7f9ff', STITCH = '#c9bda6', ROSE = '#f2a7bd', SHOE = '#7d6152', SOLE = '#33251f'
+const BLACK = '#29282d', JEANS = '#f7f9ff', STITCH = '#c9bda6', HEEL = '#17161a'
 const HIP = 0.6
 const UPPER = 0.35, FORE = 0.33
 const SHOULDER = { l: new THREE.Vector3(0.27, 0.56, 0), r: new THREE.Vector3(-0.27, 0.56, 0) }
@@ -124,14 +124,15 @@ function Leg({ s }: { s: number }) {
       <Lathe c={JEANS} r={0.9} pts={[[0.001, -0.355], [0.13, -0.36], [0.148, -0.385], [0.163, -0.38], [0.155, -0.32], [0.146, -0.2], [0.152, -0.04], [0.13, 0.04], [0.001, 0.05]]} />
       <Tube rad={0.0045} c={STITCH} pts={[[s * 0.152, -0.03, 0.02], [s * 0.147, -0.2, 0.02], [s * 0.156, -0.32, 0.02], [s * 0.163, -0.375, 0.02]]} />
       <Torus a={[0.157, 0.0045]} position={[0, -0.35, 0]} rotation={[Math.PI / 2, 0, 0]} c={STITCH} />
-      <Cyl a={[0.09, 0.087, 0.17]} position={[0, -0.43, 0.012]} c={ROSE} r={0.95} />
-      {/* Mary Jane trainers */}
-      <group position={[s * 0.012, -0.53, 0.07]} rotation={[0, s * 0.12, 0]} scale={1.12}>
-        <Ball s={[0.115, 0.08, 0.185]} position={[0, 0.005, 0]} c={SHOE} r={0.8} />
-        <Ball s={[0.096, 0.064, 0.098]} position={[0, 0.01, 0.1]} c="#efe5d6" r={0.9} />
-        <Ball s={[0.07, 0.05, 0.075]} position={[0, 0.052, -0.005]} c={ROSE} r={0.95} />
-        <Torus a={[0.094, 0.018]} arc={Math.PI} position={[0, 0.018, 0.028]} rotation={[-0.25, 0, 0]} c={SHOE} r={0.8} />
-        <Box a={[0.235, 0.042, 0.4]} position={[0, -0.042, 0.005]} c={SOLE} rad={0.021} />
+      {/* Glossy black stilettos; the origin is on the floor under the arch */}
+      <group position={[s * 0.012, -0.6, 0.03]} rotation={[0, s * 0.2, 0]} scale={1.2}>
+        <Cyl a={[0.062, 0.054, 0.15]} position={[0, 0.235, -0.055]} c={SKIN} />
+        <Ball s={[0.056, 0.05, 0.12]} position={[0, 0.135, 0.005]} rotation={[0.66, 0, 0]} c={SKIN} />
+        <Ball s={[0.068, 0.036, 0.135]} position={[0, 0.096, -0.005]} rotation={[0.66, 0, 0]} c={HEEL} r={0.16} />
+        <Ball s={[0.067, 0.07, 0.056]} position={[0, 0.168, -0.082]} c={HEEL} r={0.16} />
+        <Lathe c={HEEL} r={0.16} position={[0, 0.044, 0.02]} rotation={[Math.PI / 2, 0, 0]} scale={[1, 1, 0.58]}
+          pts={[[0.001, -0.01], [0.05, 0], [0.071, 0.035], [0.075, 0.075], [0.066, 0.125], [0.046, 0.175], [0.022, 0.212], [0.001, 0.222]]} />
+        <Cyl a={[0.036, 0.013, 0.15]} position={[0, 0.075, -0.108]} rotation={[0.05, 0, 0]} c={HEEL} r={0.16} />
       </group>
     </group>
   )
