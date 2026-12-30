@@ -12,12 +12,15 @@ type State = {
   run: number
   line: number
   squashed: number
+  /** The flashing stage lamps. */
+  lights: boolean
   select: (id: ItemId | null) => void
   hover: (id: ItemId | null) => void
   play: (a: Action) => void
   playRandom: () => void
   nextLine: () => void
   squash: () => void
+  toggleLights: () => void
 }
 
 export const useStore = create<State>((set, get) => ({
@@ -28,6 +31,7 @@ export const useStore = create<State>((set, get) => ({
   run: 0,
   line: 0,
   squashed: 0,
+  lights: true,
   select: (id) =>
     set((s) =>
       id
@@ -41,6 +45,7 @@ export const useStore = create<State>((set, get) => ({
     get().play(pool[Math.floor(Math.random() * pool.length)])
   },
   nextLine: () => set((s) => ({ line: s.line + 1 })),
+  toggleLights: () => set((s) => ({ lights: !s.lights })),
   squash: () => set((s) => ({ squashed: s.squashed + 1 })),
 }))
 

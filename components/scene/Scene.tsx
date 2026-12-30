@@ -7,6 +7,7 @@ import { allTested, useStore } from '@/lib/store'
 import { Character } from './Character'
 import { actor, Items, PODIUM, TALL, WIDE, type Layout } from './items'
 import { Cyl, damp, Lathe, Mat, textGeo, Tone, type Mix, type V3 } from './kit'
+import { ParLight } from './ParLight'
 import { Bug } from './props'
 
 const YELLOW: Mix = { value: 0 }
@@ -52,25 +53,6 @@ function Podium({ at }: { at: [number, number] }) {
         <Lathe c="#fff4cf" r={0.75} seg={72} pts={[[0.001, 0], [r + 0.08, 0], [r + 0.1, 0.03], [r + 0.1, 0.08], [r + 0.07, 0.11], [r, 0.12], [r, h - 0.04], [r - 0.04, h], [0.001, h]]} />
       </group>
     </Tone>
-  )
-}
-
-function StudioLight({ p, r }: { p: V3; r: number }) {
-  return (
-    <group position={p} rotation={[0, r, 0]}>
-      <Tone mix={YELLOW}>
-        {[0, 1, 2].map((i) => {
-          const a = (i * Math.PI * 2) / 3 + 0.4
-          return <Cyl key={i} a={[0.022, 0.022, 1.05]} position={[Math.sin(a) * 0.29, 0.42, Math.cos(a) * 0.29]} rotation={[-Math.cos(a) * 0.62, 0, Math.sin(a) * 0.62]} c="#c98a52" />
-        })}
-        <Cyl a={[0.026, 0.03, 2.4]} position={[0, 1.5, 0]} c="#c98a52" />
-        <group position={[0, 2.75, 0]} rotation={[0.35, 0, 0]}>
-          <Cyl a={[0.2, 0.17, 0.5]} rotation={[Math.PI / 2, 0, 0]} c="#c98a52" />
-          <Cyl a={[0.42, 0.2, 0.34]} open side={THREE.DoubleSide} position={[0, 0, 0.4]} rotation={[Math.PI / 2, 0, 0]} c="#e2ab62" />
-        </group>
-      </Tone>
-      <mesh position={[0, 2.71, 0.52]} rotation={[0.35, 0, 0]}><circleGeometry args={[0.36, 32]} /><meshBasicMaterial color="#fffbe0" /></mesh>
-    </group>
   )
 }
 
@@ -284,7 +266,9 @@ function World({ still }: { still: boolean }) {
       </mesh>
       <Stage tall={tall} />
       <Podium at={layout.podium} />
-      {!tall && <><StudioLight p={[-6, -0.55, -0.9]} r={0.95} /><StudioLight p={[6, -0.55, -0.9]} r={-0.95} /></>}
+      {[-1, 1].map((side) => tall
+        ? <ParLight key={`t${side}`} side={side} still={still} p={[side * 2.75, -0.55, -2.3]} yaw={-side * 0.75} scale={0.85} target={[side * 0.4, 0, 0.6]} />
+        : <ParLight key={`w${side}`} side={side} still={still} p={[side * 5.9, -0.55, -0.9]} yaw={-side * 1.05} target={[side * 1, 0, 1]} />)}
       <Items layout={layout} still={still} />
       <Character layout={layout} still={still} />
       <FlyingBug layout={layout} still={still} />

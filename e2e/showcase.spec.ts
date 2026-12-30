@@ -44,3 +44,9 @@ test('text résumé works, and nothing scrolls sideways', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Experience' })).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
 })
+
+test('the flashing stage lights can be switched off', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Lights: on' }).click()
+  await expect(page.getByRole('button', { name: 'Lights: off' })).toBeVisible()
+})

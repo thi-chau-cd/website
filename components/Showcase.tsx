@@ -84,7 +84,7 @@ function Panel({ item, demo, bugs }: { item: Item; demo?: boolean; bugs: { squas
 }
 
 export function Showcase({ demo }: { demo?: boolean }) {
-  const { selected, tested, hovered, select, hover, playRandom } = useStore()
+  const { selected, tested, hovered, select, hover, playRandom, lights, toggleLights } = useStore()
   const [ready, setReady] = useState(false)
   const [still, setStill] = useState(false)
   const [mounted, setMounted] = useState(false)
@@ -123,6 +123,7 @@ export function Showcase({ demo }: { demo?: boolean }) {
           <p>Senior QA engineer in Ho Chi Minh City. 10+ years of testing, from health insurance to e-commerce.</p>
         </div>
         <nav aria-label="Site">
+          <button onClick={toggleLights}>Lights: {lights ? 'on' : 'off'}</button>
           {!demo && <a href="/resume">Text résumé</a>}
           <a href={me.github}>GitHub</a>
         </nav>
