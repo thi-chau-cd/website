@@ -6,7 +6,7 @@ import type { Action, ItemId } from '@/lib/content'
 import { useStore } from '@/lib/store'
 import { Cadillac } from './Cadillac'
 import { Ball, Box, Cyl, damp, Lathe, Tone, Torus, Tube, Txt, type Mix, type V3 } from './kit'
-import { Bottle, Clipboard, Coffee, Laptop, Megaphone, SprayCan, Umbrella } from './props'
+import { Clipboard, Coffee, Laptop, Megaphone, SprayCan, Umbrella } from './props'
 
 export type Place = { p: V3; r?: number; s?: number }
 /** Where she stands to use an item: x, z and which way she turns. */
@@ -144,7 +144,6 @@ function Desk() {
         </group>
       ))}
       <group position={[0.8, 0.92, 0.22]}><Coffee /></group>
-      <group position={[-0.62, 0.92, 0.36]} rotation={[0, -0.1, 0]}><Bottle /></group>
       {/* desk lamp */}
       <group position={[1.1, 0.92, -0.22]}>
         <Cyl a={[0.12, 0.13, 0.035]} position={[0, 0.02, 0]} c="#d6338a" />
