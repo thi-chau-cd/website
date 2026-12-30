@@ -1,7 +1,7 @@
 'use client'
 import { useMemo } from 'react'
 import * as THREE from 'three'
-import { Ball, Mat, Torus, Tube, type V3 } from './kit'
+import { Ball, Mat, Tube, type V3 } from './kit'
 
 export const SKIN = '#ffe2cd'
 const HAIR = '#33272a'
@@ -97,7 +97,7 @@ function capGeo() {
     const az = -180 + (360 * i) / U
     for (let j = 0; j <= V; j++) {
       const s = j / V
-      const p = at(az, 90 + (line(az) - 90) * s, 1.0 + 0.075 * Math.pow(1 - s ** 6, 0.5))
+      const p = at(az, 90 + (line(az) - 90) * s, 1.0 + (0.075 + 0.05 * (1 - s)) * Math.pow(1 - s ** 6, 0.5))
       pos.push(p.x, p.y, p.z)
       if (i < U && j < V) { const c = i * (V + 1) + j; idx.push(c, c + 1, c + V + 1, c + 1, c + V + 2, c + V + 1) }
     }
@@ -109,26 +109,44 @@ function capGeo() {
   return g
 }
 
-/** Sleek, centre-parted hair to the shoulders: curtains that hug the cheeks, ends that curl in. */
+/** Full, bouncy hair to the shoulders, with a soft fringe swept across the forehead. */
 function hair() {
   const out: { g: THREE.BufferGeometry; c: string }[] = []
   const add = (g: THREE.BufferGeometry, c = HAIR) => out.push({ g, c })
-  const v = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z)
+  const v = (x: number, y: number, z: number) => new THREE.Vector3(x * 1.09, y, z * 1.06)
+  // Same as `at`, lifted off the head for volume, most of all at the crown.
+  const h = (az: number, el: number, r: number) => at(az, el, r + 0.055 + 0.05 * THREE.MathUtils.smoothstep(el, 0, 70))
+  const PART = 13
   for (const s of [-1, 1]) {
+    const p = PART * 0.6
     // Curtain beside the face, its tip tucking in under the cheek.
-    add(lock([at(s * 5, 64, 1.05), at(s * 18, 47, 1.09), at(s * 40, 29, 1.1), at(s * 55, 4, 1.1), at(s * 60, -18, 1.1), at(s * 55, -35, 1.09), at(s * 45, -43, 1.06)], 0.14, 0.055, 0.75), HAIR2)
+    add(lock([h(p + s * 5, 66, 1.03), h(p + s * 18, 49, 1.07), h(s * 42, 30, 1.07), h(s * 57, 5, 1.05), h(s * 62, -18, 1.05), at(s * 57, -36, 1.09), at(s * 47, -44, 1.06)], 0.14, 0.06, 0.75), HAIR2)
     // Over the temple, down to the shoulder.
-    add(lock([at(s * 6, 76, 1.05), at(s * 40, 53, 1.1), at(s * 68, 24, 1.12), at(s * 78, -8, 1.13), at(s * 80, -36, 1.13), v(s * 0.66, -0.78, 0.2), v(s * 0.68, -1.0, 0.24), v(s * 0.52, -1.2, 0.3)], 0.19, 0.07, 0.75), HAIR)
+    add(lock([h(p + s * 6, 77, 1.04), h(s * 40, 54, 1.09), h(s * 68, 24, 1.1), h(s * 78, -8, 1.11), h(s * 80, -36, 1.12), v(s * 0.68, -0.78, 0.2), v(s * 0.71, -1.0, 0.24), v(s * 0.52, -1.2, 0.32)], 0.2, 0.085, 0.75), HAIR)
     // Over the ear.
-    add(lock([at(s * 10, 87, 1.05), at(s * 78, 56, 1.1), at(s * 96, 22, 1.12), at(s * 98, -12, 1.13), v(s * 0.72, -0.52, -0.02), v(s * 0.75, -0.82, 0.0), v(s * 0.78, -1.05, 0.03), v(s * 0.6, -1.27, 0.12)], 0.2, 0.08, 0.75), HAIR2)
-    add(lock([at(s * 150, 84, 1.05), at(s * 118, 52, 1.1), at(s * 118, 16, 1.12), at(s * 118, -18, 1.13), v(s * 0.64, -0.6, -0.26), v(s * 0.68, -0.9, -0.24), v(s * 0.7, -1.1, -0.2), v(s * 0.52, -1.29, -0.1)], 0.21, 0.08, 0.75), HAIR)
+    add(lock([h(s * 10, 87, 1.04), h(s * 78, 56, 1.1), h(s * 96, 22, 1.11), h(s * 98, -12, 1.12), v(s * 0.74, -0.52, -0.02), v(s * 0.79, -0.82, 0.0), v(s * 0.8, -1.05, 0.03), v(s * 0.6, -1.27, 0.12)], 0.21, 0.095, 0.75), HAIR2)
+    add(lock([h(s * 150, 84, 1.04), h(s * 118, 52, 1.1), h(s * 118, 16, 1.11), h(s * 118, -18, 1.12), v(s * 0.66, -0.6, -0.26), v(s * 0.72, -0.9, -0.24), v(s * 0.72, -1.1, -0.2), v(s * 0.52, -1.29, -0.1)], 0.22, 0.095, 0.75), HAIR)
   }
+  // Swept fringe, from the parting across to her right.
+  add(lock([h(PART + 1, 68, 1.05), h(PART - 6, 52, 1.07), h(-14, 38, 1.06), h(-34, 25, 1.05), h(-50, 7, 1.05), h(-58, -10, 1.05)], 0.12, 0.05, 0.7), HAIR)
+  add(lock([h(PART, 64, 1.06), h(PART - 6, 47, 1.08), h(-8, 32, 1.06), at(-25, 19, 1.1), at(-40, 6, 1.09)], 0.1, 0.045, 0.7), HAIR2)
+  add(lock([h(PART - 1, 60, 1.06), h(PART - 3, 45, 1.08), h(1, 32, 1.06), at(-11, 20, 1.09), at(-23, 11, 1.08)], 0.07, 0.04, 0.7), HAIR)
+  // A shorter sweep on the other side.
+  add(lock([h(PART + 1, 64, 1.05), h(PART + 10, 48, 1.08), h(PART + 24, 32, 1.06), h(50, 13, 1.05), h(58, -6, 1.05)], 0.1, 0.05, 0.7), HAIR2)
   // The back, one smooth fall.
   for (const [i, a] of [136, 151, 166, 180, 194, 209, 224].entries()) {
     const rad = THREE.MathUtils.degToRad(a), x = Math.sin(rad), z = Math.cos(rad)
-    add(lock([at(180 + (a - 180) * 0.5, 80, 1.05), at(a, 48, 1.1), at(a, 12, 1.12), at(a, -24, 1.12), v(x * 0.66, -0.7, z * 0.56), v(x * 0.7, -1.02, z * 0.58), v(x * 0.62, -1.3, z * 0.46)], 0.2, 0.08, 0.75), i % 2 ? HAIR2 : HAIR)
+    add(lock([h(180 + (a - 180) * 0.5, 80, 1.04), h(a, 48, 1.1), h(a, 12, 1.12), h(a, -24, 1.12), v(x * 0.68, -0.7, z * 0.58), v(x * 0.72, -1.02, z * 0.6), v(x * 0.62, -1.3, z * 0.46)], 0.21, 0.09, 0.75), i % 2 ? HAIR2 : HAIR)
   }
   return out
+}
+
+/* Cat-eye frame, drawn for her left eye (x grows outwards) and mirrored for the other. */
+const CAT: [number, number][] = [[-0.182, 0.055], [-0.07, 0.13], [0.09, 0.158], [0.232, 0.205], [0.212, 0.055], [0.142, -0.105], [0.0, -0.162], [-0.125, -0.12], [-0.186, -0.03]]
+function frame(s: number) {
+  const curve = new THREE.CatmullRomCurve3(CAT.map(([x, y]) => new THREE.Vector3(x * s, y, 0)), true, 'catmullrom', 0.5)
+  const top = new THREE.CatmullRomCurve3([[-0.184, 0.02], ...CAT.slice(0, 4)].map(([x, y]) => new THREE.Vector3(x * s, y, 0.002)))
+  return { rim: new THREE.TubeGeometry(curve, 90, 0.0115, 10, true), top: new THREE.TubeGeometry(top, 40, 0.019, 10) }
 }
 
 /* ---- The drawn face ---- */
@@ -249,7 +267,7 @@ export function drawFace(c: CanvasRenderingContext2D, f: Face) {
 }
 
 export function Head({ texture }: { texture: THREE.Texture }) {
-  const { head, face, cap, locks } = useMemo(() => ({ head: headGeo(), face: faceGeo(), cap: capGeo(), locks: hair() }), [])
+  const { head, face, cap, locks, frames } = useMemo(() => ({ head: headGeo(), face: faceGeo(), cap: capGeo(), locks: hair(), frames: [-1, 1].map((s) => ({ s, ...frame(s) })) }), [])
   return (
     <group>
       <mesh geometry={head} castShadow receiveShadow><Mat c={SKIN} r={0.6} /></mesh>
@@ -259,14 +277,18 @@ export function Head({ texture }: { texture: THREE.Texture }) {
       {[-1, 1].map((s) => <Ball key={s} s={[0.06, 0.11, 0.08]} position={[s * 0.69, -0.16, 0.03]} c={SKIN} />)}
       <mesh geometry={cap} castShadow receiveShadow><Mat c={UNDER} r={0.6} side={THREE.DoubleSide} /></mesh>
       {locks.map((l, i) => <mesh key={i} geometry={l.g} castShadow receiveShadow><Mat c={l.c} r={0.36} side={THREE.DoubleSide} /></mesh>)}
-      {/* Glasses */}
-      {[-1, 1].map((s) => (
+      {/* Cat-eye glasses */}
+      {frames.map(({ s, rim, top }) => (
         <group key={s}>
-          <Torus a={[0.2, 0.0125]} position={[s * 0.292, -0.165, 0.665]} rotation={[0.05, s * 0.4, 0]} scale={[1, 0.94, 1]} c="#8a4a34" r={0.3} m={0.35} />
-          <Tube rad={0.011} c="#8a4a34" pts={[[s * 0.474, -0.13, 0.585], [s * 0.62, -0.12, 0.4], [s * 0.7, -0.12, 0.1]] as V3[]} />
+          <group position={[s * 0.292, -0.165, 0.67]} rotation={[0.05, s * 0.4, 0]}>
+            <mesh geometry={rim} castShadow><Mat c="#8d5a50" r={0.3} m={0.4} /></mesh>
+            <mesh geometry={top} castShadow><Mat c="#35191f" r={0.25} /></mesh>
+            <Ball s={0.0205} position={[s * 0.232, 0.205, 0.002]} c="#35191f" r={0.25} />
+          </group>
+          <Tube rad={0.013} c="#35191f" pts={[[s * 0.49, 0.015, 0.58], [s * 0.63, -0.03, 0.38], [s * 0.7, -0.08, 0.1]] as V3[]} />
         </group>
       ))}
-      <Tube rad={0.011} c="#8a4a34" pts={[[-0.108, -0.14, 0.742], [0, -0.115, 0.752], [0.108, -0.14, 0.742]]} />
+      <Tube rad={0.0125} c="#35191f" pts={[[-0.112, -0.125, 0.745], [0, -0.1, 0.757], [0.112, -0.125, 0.745]]} />
     </group>
   )
 }
