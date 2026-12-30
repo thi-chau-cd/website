@@ -9,7 +9,7 @@ import type { Layout } from './items'
 import { Ball, Box, Cyl, damp, Lathe, Torus, Tube, type V3 } from './kit'
 import { Clipboard, Coffee, Laptop, Megaphone, OpenBook, Pencil, SprayCan, Umbrella } from './props'
 
-const CREAM = '#fdfaf1', KNIT = '#efe6d8', BROWN = '#7a4a35', SHOE = '#6b4a38'
+const PINK = '#f0918f', RIB = '#e57f80', BLUE = '#6fa0b4', PALE = '#dfe6e6', TEAL = '#2f7486', SOCK = '#cfc6c4', BOOT = '#955236', SOLE = '#6b3826'
 const HIP = 0.6
 const UPPER = 0.35, FORE = 0.33
 const SHOULDER = { l: new THREE.Vector3(0.27, 0.56, 0), r: new THREE.Vector3(-0.27, 0.56, 0) }
@@ -120,15 +120,82 @@ function Hand({ s }: { s: number }) {
 function Leg({ s }: { s: number }) {
   return (
     <group>
-      <Lathe c={BROWN} r={0.85} pts={[[0.001, 0.04], [0.13, 0.03], [0.15, -0.05], [0.142, -0.2], [0.15, -0.4], [0.158, -0.43], [0.13, -0.43]]} />
-      <Cyl a={[0.085, 0.085, 0.1]} position={[0, -0.44, 0.01]} c="#eef0f4" />
-      {/* Mary Jane trainers, like the ones in the photo */}
-      <group position={[s * 0.01, -0.53, 0.07]}>
-        <Ball s={[0.115, 0.085, 0.19]} position={[0, 0.01, 0]} c={SHOE} r={0.7} />
-        <Ball s={[0.098, 0.066, 0.1]} position={[0, 0.014, 0.103]} c="#ead9c2" r={0.8} />
-        <Box a={[0.235, 0.045, 0.4]} position={[0, -0.045, 0]} c="#33201a" rad={0.022} />
-        <Torus a={[0.095, 0.017]} arc={Math.PI} position={[0, 0.02, -0.015]} rotation={[-0.2, 0, 0]} c="#4a2f24" />
+      <Cyl a={[0.088, 0.08, 0.3]} position={[0, -0.14, 0]} c={SKIN} />
+      <Lathe c={SOCK} r={0.95} pts={[[0.082, -0.44], [0.094, -0.36], [0.09, -0.24], [0.1, -0.22], [0.1, -0.18], [0.08, -0.17]]} />
+      {/* Chunky lace-up boots */}
+      <group position={[s * 0.012, -0.53, 0.05]} rotation={[0, s * 0.12, 0]}>
+        <Cyl a={[0.118, 0.122, 0.17]} position={[0, 0.07, -0.035]} c={BOOT} r={0.7} />
+        <Torus a={[0.108, 0.026]} position={[0, 0.16, -0.035]} rotation={[Math.PI / 2, 0, 0]} c={TEAL} r={0.9} />
+        <Ball s={[0.13, 0.095, 0.15]} position={[0, 0.0, 0.085]} c={BOOT} r={0.7} />
+        <Box a={[0.27, 0.055, 0.4]} position={[0, -0.05, 0.03]} c={SOLE} rad={0.026} />
+        <Box a={[0.085, 0.17, 0.02]} position={[0, 0.075, 0.088]} rotation={[-0.22, 0, 0]} c={RIB} rad={0.01} />
+        {[0.03, 0.075, 0.12].map((y, i) => (
+          <Tube key={y} rad={0.009} c="#ffd9d2" pts={[[-0.055, y, 0.112 - i * 0.012], [0, y + 0.018, 0.122 - i * 0.012], [0.055, y, 0.112 - i * 0.012]]} />
+        ))}
+        {[-1, 1].map((k) => <Torus key={k} a={[0.026, 0.008]} position={[k * 0.032, 0.142, 0.1]} rotation={[0.2, 0, k * 0.5]} scale={[1.2, 0.8, 1]} c="#ffd9d2" />)}
       </group>
+    </group>
+  )
+}
+
+/* Sweater outline: loose at the hem, closing at the neck. */
+const KNIT: [number, number][] = [[0.255, -0.03], [0.3, -0.02], [0.33, 0.04], [0.33, 0.14], [0.31, 0.3], [0.28, 0.44], [0.225, 0.57], [0.13, 0.64]]
+const knitAt = (y: number) => {
+  const i = KNIT.findIndex(([, b]) => b >= y)
+  const [r0, y0] = KNIT[i - 1], [r1, y1] = KNIT[i]
+  return r0 + ((r1 - r0) * (y - y0)) / (y1 - y0)
+}
+const band = (a: number, b: number, out: number): [number, number][] => [[knitAt(a), a], [knitAt(a) + out, a], [knitAt(b) + out, b], [knitAt(b), b]]
+
+function plaid() {
+  const c = document.createElement('canvas')
+  c.width = c.height = 128
+  const g = c.getContext('2d')!
+  g.fillStyle = '#34798c'; g.fillRect(0, 0, 128, 128)
+  for (const vertical of [false, true]) {
+    const bar = (at: number, w: number, color: string) => { g.fillStyle = color; if (vertical) g.fillRect(at, 0, w, 128); else g.fillRect(0, at, 128, w) }
+    bar(8, 48, 'rgba(18,66,88,.6)')
+    bar(74, 22, 'rgba(236,205,200,.3)')
+    bar(83, 4, 'rgba(255,240,235,.6)')
+    bar(28, 4, 'rgba(240,160,155,.6)')
+  }
+  const t = new THREE.CanvasTexture(c)
+  t.colorSpace = THREE.SRGBColorSpace
+  t.wrapS = t.wrapT = THREE.RepeatWrapping
+  t.repeat.set(12, 1)
+  t.anisotropy = 4
+  return t
+}
+/** One ruffled tier of the skirt. */
+function ruffle(top: number, r0: number, r1: number, h: number, phase: number) {
+  const U = 192, V = 8, pos: number[] = [], uv: number[] = [], idx: number[] = []
+  for (let i = 0; i <= U; i++) {
+    const a = (i / U) * Math.PI * 2
+    for (let j = 0; j <= V; j++) {
+      const k = j / V
+      const rad = r0 + (r1 - r0) * Math.pow(k, 0.8) + Math.sin(a * 17 + phase) * 0.021 * k
+      pos.push(Math.sin(a) * rad, top - h * k + Math.cos(a * 17 + phase) * 0.006 * k, Math.cos(a) * rad)
+      uv.push(i / U, 1 - k)
+      if (i < U && j < V) { const c = i * (V + 1) + j; idx.push(c, c + 1, c + V + 1, c + 1, c + V + 2, c + V + 1) }
+    }
+  }
+  const g = new THREE.BufferGeometry()
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2))
+  g.setIndex(idx)
+  g.computeVertexNormals()
+  return g
+}
+function Skirt() {
+  const { map, tiers } = useMemo(() => ({
+    map: plaid(),
+    tiers: [ruffle(0.06, 0.25, 0.36, 0.13, 0), ruffle(-0.03, 0.28, 0.395, 0.115, 1.6), ruffle(-0.1, 0.31, 0.43, 0.11, 3.1)],
+  }), [])
+  return (
+    <group scale={[1, 1, 0.86]}>
+      {tiers.map((g, i) => (
+        <mesh key={i} geometry={g} castShadow receiveShadow><meshStandardMaterial map={map} roughness={0.9} side={THREE.DoubleSide} /></mesh>
+      ))}
     </group>
   )
 }
@@ -323,31 +390,31 @@ export function Character({ layout, still }: { layout: Layout; still: boolean })
         </group>
       ))}
       <group ref={hips} position={[0, HIP, 0]}>
-        <Lathe c={BROWN} r={0.85} scale={[1, 1, 0.8]} pts={[[0.001, -0.1], [0.2, -0.08], [0.29, 0], [0.28, 0.1], [0.001, 0.12]]} />
+        <Skirt />
         <group ref={torso}>
-          {/* Cream top, open knit cardigan, small gold pendant */}
-          <Lathe c={CREAM} scale={[1, 1, 0.78]} pts={[[0.001, 0.05], [0.27, 0.06], [0.265, 0.2], [0.245, 0.4], [0.2, 0.55], [0.1, 0.63], [0.001, 0.64]]} />
-          <Lathe c={KNIT} r={0.95} side={THREE.DoubleSide} scale={[1, 1, 0.82]} from={0.38} len={Math.PI * 2 - 0.76}
-            pts={[[0.315, 0.02], [0.32, 0.06], [0.305, 0.2], [0.285, 0.4], [0.24, 0.56], [0.13, 0.64]]} />
-          {[-1, 1].map((s) => (
-            <Tube key={s} rad={0.017} c={CREAM} pts={[[s * 0.12, 0.02, 0.245], [s * 0.118, 0.2, 0.236], [s * 0.11, 0.4, 0.22], [s * 0.095, 0.56, 0.185], [s * 0.1, 0.65, 0.09]]} />
-          ))}
-          {[0.12, 0.25, 0.38].map((y) => <Ball key={y} s={0.017} position={[0.122, y, 0.255 - y * 0.05]} c="#d9b98a" />)}
-          <Tube rad={0.006} c="#e0a21a" m={0.8} r={0.3} pts={[[-0.09, 0.62, 0.1], [0, 0.5, 0.185], [0.09, 0.62, 0.1]]} />
-          <Ball s={0.018} position={[0, 0.49, 0.19]} c="#e0a21a" m={0.8} r={0.3} />
+          {/* Pink knitted sweater with a striped band */}
+          <group scale={[1, 1, 0.82]}>
+            <Lathe c={PINK} r={0.95} side={THREE.DoubleSide} pts={KNIT} />
+            <Lathe c={RIB} r={0.95} pts={band(-0.018, 0.03, 0.008)} />
+            <Lathe c={BLUE} r={0.95} pts={band(0.1, 0.225, 0.004)} />
+            {[0.105, 0.155, 0.205].map((y) => <Lathe key={y} c={PALE} r={0.95} pts={band(y, y + 0.014, 0.008)} />)}
+          </group>
+          <Torus a={[0.115, 0.03]} position={[0, 0.635, 0]} rotation={[Math.PI / 2, 0, 0]} scale={[1.05, 0.95, 1]} c={RIB} r={0.95} />
           <Cyl a={[0.09, 0.1, 0.16]} position={[0, 0.68, 0]} c={SKIN} />
 
           {([[upL, 1], [upR, -1]] as const).map(([ref, s]) => (
             <group key={s} ref={ref}>
-              <Ball s={0.105} c={KNIT} r={0.95} />
-              <Cyl a={[0.1, 0.088, UPPER]} position={[0, -UPPER / 2, 0]} c={KNIT} r={0.95} />
+              <Ball s={0.105} c={PINK} r={0.95} />
+              <Cyl a={[0.1, 0.088, UPPER]} position={[0, -UPPER / 2, 0]} c={PINK} r={0.95} />
             </group>
           ))}
           {([[loL, 1], [loR, -1]] as const).map(([ref, s]) => (
             <group key={s} ref={ref}>
-              <Ball s={0.088} c={KNIT} r={0.95} />
-              <Cyl a={[0.088, 0.082, FORE - 0.05]} position={[0, -(FORE - 0.05) / 2, 0]} c={KNIT} r={0.95} />
-              <Torus a={[0.07, 0.022]} position={[0, -FORE + 0.05, 0]} rotation={[Math.PI / 2, 0, 0]} c={CREAM} />
+              <Ball s={0.088} c={PINK} r={0.95} />
+              <Cyl a={[0.088, 0.082, FORE - 0.05]} position={[0, -(FORE - 0.05) / 2, 0]} c={PINK} r={0.95} />
+              <Cyl a={[0.092, 0.09, 0.09]} position={[0, -FORE + 0.13, 0]} c={BLUE} r={0.95} />
+              {[0.1, 0.16].map((y) => <Cyl key={y} a={[0.094, 0.094, 0.012]} position={[0, -FORE + y, 0]} c={PALE} r={0.95} />)}
+              <Torus a={[0.07, 0.022]} position={[0, -FORE + 0.05, 0]} rotation={[Math.PI / 2, 0, 0]} c={RIB} r={0.95} />
               <Hand s={s} />
             </group>
           ))}

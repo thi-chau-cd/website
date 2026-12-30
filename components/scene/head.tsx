@@ -247,7 +247,6 @@ export function drawFace(c: CanvasRenderingContext2D, f: Face) {
 
 export function Head({ texture }: { texture: THREE.Texture }) {
   const { head, face, cap, locks } = useMemo(() => ({ head: headGeo(), face: faceGeo(), cap: capGeo(), locks: hair() }), [])
-  const petals = [0, 1, 2]
   return (
     <group>
       <mesh geometry={head} castShadow receiveShadow><Mat c={SKIN} r={0.6} /></mesh>
@@ -257,19 +256,21 @@ export function Head({ texture }: { texture: THREE.Texture }) {
       {[-1, 1].map((s) => (
         <group key={s}>
           <Ball s={[0.07, 0.12, 0.09]} position={[s * 0.71, -0.13, 0.03]} c={SKIN} />
-          <Ball s={0.028} position={[s * 0.73, -0.27, 0.06]} c="#e0a21a" m={0.8} r={0.25} />
+          <Ball s={0.042} position={[s * 0.73, -0.28, 0.07]} c="#2f7486" r={0.3} />
         </group>
       ))}
       <mesh geometry={cap} castShadow receiveShadow><Mat c={HAIR} r={0.42} side={THREE.DoubleSide} /></mesh>
       {locks.map((l, i) => <mesh key={i} geometry={l.g} castShadow receiveShadow><Mat c={l.c} r={0.4} side={THREE.DoubleSide} /></mesh>)}
-      {/* Bougainvillea clip */}
-      <group position={at(62, 44, 1.2)} rotation={[-0.5, 0.95, 0]}>
-        {petals.map((i) => (
-          <group key={i} rotation={[0, 0, (i * Math.PI * 2) / 3]}>
-            <Ball s={[0.085, 0.11, 0.022]} position={[0, 0.085, 0.01]} rotation={[0.4, 0, 0]} c="#d6338a" r={0.7} />
+      {/* Pink ribbon bow */}
+      <group position={at(58, 48, 1.19)} rotation={[-0.45, 0.85, -0.35]} scale={1.15}>
+        {[-1, 1].map((k) => (
+          <group key={k}>
+            <Ball s={[0.115, 0.082, 0.045]} position={[k * 0.105, 0.012, 0]} rotation={[0, 0, k * 0.3]} c="#f0918f" r={0.9} />
+            <Ball s={[0.06, 0.036, 0.02]} position={[k * 0.115, 0.014, 0.034]} rotation={[0, 0, k * 0.3]} c="#d96f74" r={0.9} />
+            <Ball s={[0.034, 0.09, 0.018]} position={[k * 0.05, -0.095, 0]} rotation={[0, 0, k * 0.45]} c="#e57f80" r={0.9} />
           </group>
         ))}
-        <Ball s={0.03} position={[0, 0, 0.045]} c="#fff6d8" />
+        <Ball s={[0.042, 0.05, 0.05]} c="#d96f74" r={0.9} />
       </group>
       {/* Glasses */}
       {[-1, 1].map((s) => (
