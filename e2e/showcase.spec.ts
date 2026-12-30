@@ -45,8 +45,13 @@ test('text résumé works, and nothing scrolls sideways', async ({ page }) => {
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
 })
 
-test('the flashing stage lights can be switched off', async ({ page }) => {
+test('visitors can pick the colour of the stage lights, or switch them off', async ({ page }) => {
   await page.goto('/')
-  await page.getByRole('button', { name: 'Lights: on' }).click()
-  await expect(page.getByRole('button', { name: 'Lights: off' })).toBeVisible()
+  const light = (name: string) => page.getByRole('button', { name, exact: true })
+  await expect(light('White lights')).toHaveAttribute('aria-pressed', 'true')
+  for (const name of ['Blue lights', 'Yellow lights', 'Rainbow lights', 'Lights off']) {
+    await light(name).click()
+    await expect(light(name)).toHaveAttribute('aria-pressed', 'true')
+    await expect(page.locator('.lights [aria-pressed=true]')).toHaveCount(1)
+  }
 })

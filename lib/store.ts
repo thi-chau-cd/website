@@ -3,6 +3,10 @@ import { itemById, items, type Action, type ItemId } from './content'
 
 const RANDOM: Action[] = ['work', 'shout', 'yawn', 'angry', 'checklist', 'steth', 'coffee', 'spray', 'read', 'pilates']
 
+/** The colours visitors can pick for the two stage lamps. */
+export const LIGHTS = ['white', 'blue', 'yellow', 'rainbow', 'off'] as const
+export type Light = (typeof LIGHTS)[number]
+
 type State = {
   selected: ItemId | null
   hovered: ItemId | null
@@ -13,14 +17,16 @@ type State = {
   line: number
   squashed: number
   /** The flashing stage lamps. */
-  lights: boolean
+  lights: Light
   select: (id: ItemId | null) => void
   hover: (id: ItemId | null) => void
   play: (a: Action) => void
   playRandom: () => void
   nextLine: () => void
   squash: () => void
-  toggleLights: () => void
+  setLights: (l: Light) => void
+  /** Moves on to the next colour, for clicks on a lamp. */
+  nextLights: () => void
 }
 
 export const useStore = create<State>((set, get) => ({
@@ -31,7 +37,7 @@ export const useStore = create<State>((set, get) => ({
   run: 0,
   line: 0,
   squashed: 0,
-  lights: true,
+  lights: 'white',
   select: (id) =>
     set((s) =>
       id
@@ -45,7 +51,8 @@ export const useStore = create<State>((set, get) => ({
     get().play(pool[Math.floor(Math.random() * pool.length)])
   },
   nextLine: () => set((s) => ({ line: s.line + 1 })),
-  toggleLights: () => set((s) => ({ lights: !s.lights })),
+  setLights: (lights) => set({ lights }),
+  nextLights: () => set((s) => ({ lights: LIGHTS[(LIGHTS.indexOf(s.lights) + 1) % LIGHTS.length] })),
   squash: () => set((s) => ({ squashed: s.squashed + 1 })),
 }))
 

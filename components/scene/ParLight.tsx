@@ -2,19 +2,25 @@
 import { useFrame } from '@react-three/fiber'
 import { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
-import { useStore } from '@/lib/store'
+import { useStore, type Light } from '@/lib/store'
 import { Ball, Box, Cyl, damp, Tone, Torus, type Mix, type V3 } from './kit'
 
 const BODY = '#c07f45', TRIM = '#e8b878'
 const PLAIN: Mix = { value: 0 }
-/** The seven colours of the rainbow: each lamp sends out one ray of each. */
-const LEDS = ['#ff2a2a', '#ff7a00', '#fff04a', '#16c65a', '#1fb6ff', '#2f45e8', '#a02be0'].map((c) => new THREE.Color(c))
-const WHITE = new THREE.Color('#ffffff'), OFF = new THREE.Color('#dff1fb')
+/** Seven colours per choice, one for each ray of a lamp. */
+const PALETTES: Record<Exclude<Light, 'off'>, THREE.Color[]> = {
+  white: ['#ffffff', '#ffffff', '#fdfeff', '#ffffff', '#f8fcff', '#ffffff', '#ffffff'].map((c) => new THREE.Color(c)),
+  blue: ['#1f7bff', '#45a3ff', '#1262ea', '#2f8cff', '#5cb4ff', '#1a6ff5', '#3a94ff'].map((c) => new THREE.Color(c)),
+  yellow: ['#ffc800', '#ffdc3d', '#ffb800', '#ffe45c', '#ffcc14', '#ffbe0a', '#ffd52e'].map((c) => new THREE.Color(c)),
+  rainbow: ['#ff2a2a', '#ff7a00', '#fff04a', '#16c65a', '#1fb6ff', '#2f45e8', '#a02be0'].map((c) => new THREE.Color(c)),
+}
+const RAYS = 7
+const WHITE = new THREE.Color('#ffffff'), OFF = new THREE.Color('#a4c3d8')
 /** Four rings of lenses, like the real lamp: 6 + 12 + 16 + 20. */
 const LENS = [[6, 0.13], [12, 0.235], [16, 0.335], [20, 0.43]].flatMap(([n, r], ring) =>
   Array.from({ length: n }, (_, i) => {
     const a = (i / n) * Math.PI * 2 + ring * 0.2
-    return { x: Math.cos(a) * r, y: Math.sin(a) * r, c: (i + ring) % LEDS.length }
+    return { x: Math.cos(a) * r, y: Math.sin(a) * r, c: (i + ring) % RAYS }
   }))
 
 /**
@@ -37,17 +43,19 @@ export function ParLight({ p, yaw, side, still, scale = 1, target }: { p: V3; ya
   const aim = useRef<THREE.Object3D>(null)
   const st = useRef({ t: 0, on: 1, calm: 0 })
   const c = useMemo(() => new THREE.Color(), [])
+  // The colours showing now; they glide to the chosen palette.
+  const leds = useMemo(() => PALETTES.white.map((x) => x.clone()), [])
   const beam = useMemo(() => {
     // A fan of thin rays, one from the middle lens and six from the ring around it.
     const L = 6.2, group = new THREE.Group()
     const geo = new THREE.CylinderGeometry(0.03, 0.075, L, 16, 1, true)
     geo.translate(0, -L / 2, 0).rotateX(-Math.PI / 2) // narrow end at the lamp, opening along +z
     const power = { value: 0 }
-    const mats = LEDS.map((color) => new THREE.ShaderMaterial({
+    const mats = leds.map((color) => new THREE.ShaderMaterial({
       vertexShader, fragmentShader, transparent: true, depthWrite: false, side: THREE.DoubleSide,
       uniforms: { color: { value: color }, power },
     }))
-    for (let k = 0; k < 7; k++) {
+    for (let k = 0; k < RAYS; k++) {
       const a = (k / 6) * Math.PI * 2, q = k < 6 ? 1 : 0, ray = new THREE.Mesh(geo, mats[k])
       ray.position.set(Math.cos(a) * 0.335 * q, Math.sin(a) * 0.335 * q, 0)
       ray.rotation.set(-Math.sin(a) * 0.13 * q, Math.cos(a) * 0.13 * q, 0)
@@ -55,7 +63,7 @@ export function ParLight({ p, yaw, side, still, scale = 1, target }: { p: V3; ya
       group.add(ray)
     }
     return { group, geo, mats, power }
-  }, [])
+  }, [leds])
   useEffect(() => {
     const o = new THREE.Object3D()
     LENS.forEach(({ x, y }, i) => { o.position.set(x, y, 0); o.scale.set(0.045, 0.045, 0.022); o.updateMatrix(); lens.current?.setMatrixAt(i, o.matrix) })
@@ -67,22 +75,23 @@ export function ParLight({ p, yaw, side, still, scale = 1, target }: { p: V3; ya
     if (!lens.current || !spot.current) return
     const dt = Math.min(raw, 0.05), s = st.current, g = useStore.getState()
     s.t += dt
-    s.on = damp(s.on, g.lights ? 1 : 0, 8, dt)
+    s.on = damp(s.on, g.lights === 'off' ? 0 : 1, 8, dt)
+    if (g.lights !== 'off') { const to = PALETTES[g.lights], k = still ? 1 : 1 - Math.exp(-7 * dt); leds.forEach((x, i) => x.lerp(to[i], k)) }
     s.calm = damp(s.calm, g.selected ? 1 : 0, 4, dt) // softer while someone is reading a panel
     const q = s.t / BEAT + (side > 0 ? 0.5 : 0), step = Math.floor(q), f = q - step
     const flash = still ? 0.45 : THREE.MathUtils.lerp(THREE.MathUtils.smoothstep(f, 0, 0.09) * Math.exp(-Math.max(f - 0.14, 0) * 3.8), 0.35, s.calm * 0.6)
-    const hue = still ? (side > 0 ? 4 : 0) : (step + (side > 0 ? 4 : 0)) % LEDS.length
+    const hue = still ? (side > 0 ? 4 : 0) : (step + (side > 0 ? 4 : 0)) % RAYS
     LENS.forEach((l, i) => {
       const k = l.c === hue ? 0.45 + flash * 0.55 : 0.4
-      lens.current!.setColorAt(i, c.copy(OFF).lerp(LEDS[l.c], s.on * 0.92).lerp(WHITE, l.c === hue ? flash * 0.4 * s.on : 0).multiplyScalar(THREE.MathUtils.lerp(0.95, 0.45 + k, s.on)))
+      lens.current!.setColorAt(i, c.copy(OFF).lerp(leds[l.c], s.on * 0.92).lerp(WHITE, l.c === hue ? flash * 0.4 * s.on : 0).multiplyScalar(THREE.MathUtils.lerp(0.95, 0.45 + k, s.on)))
     })
     lens.current.instanceColor!.needsUpdate = true
     beam.power.value = (0.12 + flash * 0.85) * s.on
     beam.group.visible = s.on > 0.01
-    spot.current.color.copy(LEDS[hue])
+    spot.current.color.copy(leds[hue])
     spot.current.intensity = flash * (scale < 1 ? 130 : 250) * s.on
   })
-  const toggle = () => useStore.getState().toggleLights()
+  const next = () => useStore.getState().nextLights()
   return (
     <Tone mix={PLAIN}>
       <object3D ref={aim} position={target} />
@@ -96,7 +105,7 @@ export function ParLight({ p, yaw, side, still, scale = 1, target }: { p: V3; ya
         <Cyl a={[0.055, 0.055, 0.12]} position={[0, 1.3, 0]} c={TRIM} />
         <Box a={[0.6, 0.05, 0.8]} position={[0, 1.98, 0]} c={BODY} rad={0.02} />
         <group position={[0, 2.75, 0]}
-          onClick={(e) => { e.stopPropagation(); toggle() }}
+          onClick={(e) => { e.stopPropagation(); next() }}
           onPointerOver={() => { document.body.style.cursor = 'pointer' }} onPointerOut={() => { document.body.style.cursor = '' }}>
           {/* Double bracket and knobs */}
           {[-1, 1].map((z) => (

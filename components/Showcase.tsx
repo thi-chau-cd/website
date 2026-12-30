@@ -1,10 +1,12 @@
 'use client'
 import { Component, lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
 import { items, itemById, jobs, lines, me, type Item } from '@/lib/content'
-import { allTested, useStore } from '@/lib/store'
+import { allTested, LIGHTS, useStore } from '@/lib/store'
 import { ContactForm } from './ContactForm'
 
 const Scene = lazy(() => import('./scene/Scene'))
+
+const LIGHT_NAMES = { white: 'White lights', blue: 'Blue lights', yellow: 'Yellow lights', rainbow: 'Rainbow lights', off: 'Lights off' }
 
 class Guard extends Component<{ children: ReactNode }, { bad: boolean }> {
   state = { bad: false }
@@ -84,7 +86,7 @@ function Panel({ item, demo, bugs }: { item: Item; demo?: boolean; bugs: { squas
 }
 
 export function Showcase({ demo }: { demo?: boolean }) {
-  const { selected, tested, hovered, select, hover, playRandom, lights, toggleLights } = useStore()
+  const { selected, tested, hovered, select, hover, playRandom, lights, setLights } = useStore()
   const [ready, setReady] = useState(false)
   const [still, setStill] = useState(false)
   const [mounted, setMounted] = useState(false)
@@ -123,7 +125,12 @@ export function Showcase({ demo }: { demo?: boolean }) {
           <p>Senior QA engineer in Ho Chi Minh City. 10+ years of testing, from health insurance to e-commerce.</p>
         </div>
         <nav aria-label="Site">
-          <button onClick={toggleLights}>Lights: {lights ? 'on' : 'off'}</button>
+          <div className="lights" role="group" aria-label="Stage lights">
+            <span aria-hidden="true">Lights</span>
+            {LIGHTS.map((l) => (
+              <button key={l} className={l} onClick={() => setLights(l)} aria-pressed={lights === l} aria-label={LIGHT_NAMES[l]} title={LIGHT_NAMES[l]} />
+            ))}
+          </div>
           {!demo && <a href="/resume">Text résumé</a>}
           <a href={me.linkedin}>LinkedIn</a>
         </nav>
