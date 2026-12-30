@@ -9,7 +9,7 @@ import { actor, HELD, PODIUM, seat, SIZE, type Layout, type Spot } from './items
 import { Ball, Box, Cyl, damp, Lathe, Torus, Mat, Tube, type V3 } from './kit'
 import { Clipboard, Coffee, Laptop, Megaphone, OpenBook, Pencil, SprayCan, Umbrella } from './props'
 
-const BLACK = '#29282d', HEEL = '#17161a'
+const BLACK = '#29282d', WHITE = '#fffdf8', SHOE = '#f26a9c'
 const HIP = 0.6
 const UPPER = 0.35, FORE = 0.33
 const SHOULDER = { l: new THREE.Vector3(0.27, 0.56, 0), r: new THREE.Vector3(-0.27, 0.56, 0) }
@@ -127,18 +127,21 @@ function Hand({ s }: { s: number }) {
 function Leg({ s }: { s: number }) {
   return (
     <group>
-      {/* Bare leg, with black shorts under the skirt */}
+      {/* Bare leg, with white shorts under the skirt */}
       <Lathe c={SKIN} r={0.7} pts={[[0.001, -0.42], [0.062, -0.41], [0.076, -0.36], [0.092, -0.29], [0.09, -0.23], [0.104, -0.16], [0.118, -0.06], [0.001, 0.02]]} />
-      <Lathe c={BLACK} r={0.9} pts={[[0.1, -0.185], [0.122, -0.19], [0.128, -0.17], [0.132, -0.04], [0.115, 0.05], [0.001, 0.07]]} />
-      {/* Glossy black stilettos; the origin is on the floor under the arch */}
+      <Lathe c={WHITE} r={0.9} pts={[[0.1, -0.185], [0.122, -0.19], [0.128, -0.17], [0.132, -0.04], [0.115, 0.05], [0.001, 0.07]]} />
+      {/* Pink sneakers; the origin is on the floor under the arch */}
       <group position={[s * 0.012, -0.6, 0.03]} rotation={[0, s * 0.2, 0]} scale={1.2}>
-        <Cyl a={[0.062, 0.054, 0.15]} position={[0, 0.235, -0.055]} c={SKIN} />
-        <Ball s={[0.056, 0.05, 0.12]} position={[0, 0.135, 0.005]} rotation={[0.66, 0, 0]} c={SKIN} />
-        <Ball s={[0.068, 0.036, 0.135]} position={[0, 0.096, -0.005]} rotation={[0.66, 0, 0]} c={HEEL} r={0.16} />
-        <Ball s={[0.067, 0.07, 0.056]} position={[0, 0.168, -0.082]} c={HEEL} r={0.16} />
-        <Lathe c={HEEL} r={0.16} position={[0, 0.044, 0.02]} rotation={[Math.PI / 2, 0, 0]} scale={[1, 1, 0.58]}
-          pts={[[0.001, -0.01], [0.05, 0], [0.071, 0.035], [0.075, 0.075], [0.066, 0.125], [0.046, 0.175], [0.022, 0.212], [0.001, 0.222]]} />
-        <Cyl a={[0.036, 0.013, 0.15]} position={[0, 0.075, -0.108]} rotation={[0.05, 0, 0]} c={HEEL} r={0.16} />
+        <Cyl a={[0.058, 0.052, 0.2]} position={[0, 0.2, -0.035]} c={SKIN} />
+        <Cyl a={[0.077, 0.081, 0.04]} position={[0, 0.02, 0.015]} scale={[1, 1, 1.75]} c="#ffffff" />
+        <Cyl a={[0.0795, 0.0795, 0.009]} position={[0, 0.03, 0.015]} scale={[1, 1, 1.75]} c={SHOE} />
+        <Ball s={[0.071, 0.062, 0.126]} position={[0, 0.05, 0.015]} c={SHOE} r={0.7} />
+        <Ball s={[0.066, 0.075, 0.066]} position={[0, 0.082, -0.045]} c={SHOE} r={0.7} />
+        <Torus a={[0.056, 0.014]} position={[0, 0.138, -0.038]} rotation={[Math.PI / 2 + 0.12, 0, 0]} c="#ffd3e2" />
+        <Ball s={[0.057, 0.036, 0.05]} position={[0, 0.052, 0.1]} c="#ffffff" r={0.6} />
+        <Ball s={[0.03, 0.05, 0.022]} position={[0, 0.142, 0.028]} rotation={[-0.35, 0, 0]} c="#ffd3e2" />
+        {[0, 1, 2].map((i) => <Tube key={i} rad={0.0065} c="#ffffff" pts={[[-0.036, 0.121 - i * 0.012, 0.028 + i * 0.022], [0, 0.134 - i * 0.013, 0.036 + i * 0.023], [0.036, 0.121 - i * 0.012, 0.028 + i * 0.022]]} />)}
+        {[-1, 1].map((x) => <Tube key={x} rad={0.0075} c="#ffffff" pts={[[x * 0.066, 0.062, 0.05], [x * 0.071, 0.058, 0.005], [x * 0.066, 0.1, -0.05]]} />)}
       </group>
     </group>
   )
@@ -515,8 +518,8 @@ export function Character({ layout, still }: { layout: Layout; still: boolean })
         </group>
       ))}
       <group ref={hips} position={[0, HIP, 0]}>
-        <Lathe c={BLACK} r={0.9} scale={[1, 1, 0.8]} pts={[[0.001, -0.12], [0.18, -0.11], [0.25, -0.03], [0.25, 0.06], [0.001, 0.08]]} />
-        <mesh geometry={skirt} castShadow receiveShadow><Mat c={BLACK} r={0.85} side={THREE.DoubleSide} /></mesh>
+        <Lathe c={WHITE} r={0.9} scale={[1, 1, 0.8]} pts={[[0.001, -0.12], [0.18, -0.11], [0.25, -0.03], [0.25, 0.06], [0.001, 0.08]]} />
+        <mesh geometry={skirt} castShadow receiveShadow><Mat c={WHITE} r={0.85} side={THREE.DoubleSide} /></mesh>
         <group ref={torso}>
           {/* Black top over a pink striped shirt */}
           <Top />

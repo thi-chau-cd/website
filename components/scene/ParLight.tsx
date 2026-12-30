@@ -7,14 +7,14 @@ import { Ball, Box, Cyl, damp, Tone, Torus, type Mix, type V3 } from './kit'
 
 const BODY = '#c07f45', TRIM = '#e8b878'
 const YELLOW: Mix = { value: 0 }
-/** Warm lights only, to stay in the yellow of the set. */
-const LEDS = ['#ff9d1c', '#ffe99a', '#f08c00', '#fffbe4'].map((c) => new THREE.Color(c))
+/** The seven colours of the rainbow: each lamp sends out one ray of each. */
+const LEDS = ['#ff2a2a', '#ff7a00', '#fff04a', '#16c65a', '#1fb6ff', '#2f45e8', '#a02be0'].map((c) => new THREE.Color(c))
 const WHITE = new THREE.Color('#ffffff'), OFF = new THREE.Color('#fff0bd')
 /** Four rings of lenses, like the real lamp: 6 + 12 + 16 + 20. */
 const LENS = [[6, 0.13], [12, 0.235], [16, 0.335], [20, 0.43]].flatMap(([n, r], ring) =>
   Array.from({ length: n }, (_, i) => {
     const a = (i / n) * Math.PI * 2 + ring * 0.2
-    return { x: Math.cos(a) * r, y: Math.sin(a) * r, c: (i + ring) % 4 }
+    return { x: Math.cos(a) * r, y: Math.sin(a) * r, c: (i + ring) % LEDS.length }
   }))
 
 /**
@@ -42,25 +42,26 @@ export function ParLight({ p, yaw, side, still, scale = 1, target }: { p: V3; ya
     const L = 6.2, group = new THREE.Group()
     const geo = new THREE.CylinderGeometry(0.03, 0.075, L, 16, 1, true)
     geo.translate(0, -L / 2, 0).rotateX(-Math.PI / 2) // narrow end at the lamp, opening along +z
-    const mat = new THREE.ShaderMaterial({
+    const power = { value: 0 }
+    const mats = LEDS.map((color) => new THREE.ShaderMaterial({
       vertexShader, fragmentShader, transparent: true, depthWrite: false, side: THREE.DoubleSide,
-      uniforms: { color: { value: new THREE.Color() }, power: { value: 0 } },
-    })
+      uniforms: { color: { value: color }, power },
+    }))
     for (let k = 0; k < 7; k++) {
-      const a = (k / 6) * Math.PI * 2, q = k < 6 ? 1 : 0, ray = new THREE.Mesh(geo, mat)
+      const a = (k / 6) * Math.PI * 2, q = k < 6 ? 1 : 0, ray = new THREE.Mesh(geo, mats[k])
       ray.position.set(Math.cos(a) * 0.335 * q, Math.sin(a) * 0.335 * q, 0)
       ray.rotation.set(-Math.sin(a) * 0.13 * q, Math.cos(a) * 0.13 * q, 0)
       ray.raycast = () => {}
       group.add(ray)
     }
-    return { group, geo, mat }
+    return { group, geo, mats, power }
   }, [])
   useEffect(() => {
     const o = new THREE.Object3D()
     LENS.forEach(({ x, y }, i) => { o.position.set(x, y, 0); o.scale.set(0.045, 0.045, 0.022); o.updateMatrix(); lens.current?.setMatrixAt(i, o.matrix) })
     if (lens.current) lens.current.instanceMatrix.needsUpdate = true
     if (spot.current && aim.current) spot.current.target = aim.current
-    return () => { beam.geo.dispose(); beam.mat.dispose() }
+    return () => { beam.geo.dispose(); beam.mats.forEach((m) => m.dispose()) }
   }, [beam])
   useFrame((_, raw) => {
     if (!lens.current || !spot.current) return
@@ -70,15 +71,13 @@ export function ParLight({ p, yaw, side, still, scale = 1, target }: { p: V3; ya
     s.calm = damp(s.calm, g.selected ? 1 : 0, 4, dt) // softer while someone is reading a panel
     const q = s.t / BEAT + (side > 0 ? 0.5 : 0), step = Math.floor(q), f = q - step
     const flash = still ? 0.45 : THREE.MathUtils.lerp(THREE.MathUtils.smoothstep(f, 0, 0.09) * Math.exp(-Math.max(f - 0.14, 0) * 3.8), 0.35, s.calm * 0.6)
-    const hue = still ? (side > 0 ? 2 : 0) : (step + (side > 0 ? 2 : 0)) % 4
+    const hue = still ? (side > 0 ? 4 : 0) : (step + (side > 0 ? 4 : 0)) % LEDS.length
     LENS.forEach((l, i) => {
       const k = l.c === hue ? 0.45 + flash * 0.55 : 0.4
       lens.current!.setColorAt(i, c.copy(OFF).lerp(LEDS[l.c], s.on * 0.92).lerp(WHITE, l.c === hue ? flash * 0.4 * s.on : 0).multiplyScalar(THREE.MathUtils.lerp(0.95, 0.45 + k, s.on)))
     })
     lens.current.instanceColor!.needsUpdate = true
-    const u = beam.mat.uniforms
-    u.color.value.copy(LEDS[hue])
-    u.power.value = (0.12 + flash * 0.85) * s.on
+    beam.power.value = (0.12 + flash * 0.85) * s.on
     beam.group.visible = s.on > 0.01
     spot.current.color.copy(LEDS[hue])
     spot.current.intensity = flash * (scale < 1 ? 130 : 250) * s.on
