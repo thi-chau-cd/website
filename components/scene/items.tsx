@@ -162,7 +162,47 @@ function Desk() {
   )
 }
 
-function Sign() {
+/* Four-pointed stars that twinkle around the job sign: x, y, size, colour. */
+const STARS: [number, number, number, string][] = [
+  [-0.68, 0.03, 0.17, '#ffffff'], [0.66, -0.02, 0.2, '#ffffff'], [0.7, -0.76, 0.15, '#fff3b0'], [-0.7, -0.72, 0.13, '#ffffff'],
+  [0.4, -0.05, 0.1, '#ff5fa8'], [-0.5, -0.13, 0.09, '#ff5fa8'], [0.52, -0.42, 0.1, '#ffc21a'], [-0.56, -0.44, 0.1, '#ffc21a'], [0, 0.06, 0.12, '#ffffff'], [0.12, -0.8, 0.09, '#ff5fa8'],
+]
+function Sparkle({ still }: { still: boolean }) {
+  const stars = useRef<THREE.Group>(null), glint = useRef<THREE.Mesh>(null)
+  const geo = useMemo(() => {
+    const p = new THREE.Shape(), q = 0.13
+    let last = [0, 1]
+    p.moveTo(0, 1)
+    for (const [x, y] of [[1, 0], [0, -1], [-1, 0], [0, 1]]) { const [a, b] = last; p.quadraticCurveTo((a + x) * q, (b + y) * q, x, y); last = [x, y] }
+    return new THREE.ShapeGeometry(p, 10)
+  }, [])
+  useFrame(({ clock }) => {
+    const t = clock.elapsedTime
+    stars.current?.children.forEach((o, i) => {
+      // Each star swells and fades at its own slow pace.
+      const k = still ? 0.8 : Math.max(0, Math.sin(t * (1.5 + (i % 4) * 0.22) + i * 2.1)) ** 1.5
+      o.scale.setScalar(STARS[i][2] * k + 0.0001)
+      o.rotation.z = still ? 0 : Math.sin(t * 0.8 + i) * 0.35
+    })
+    if (!glint.current) return
+    const q = (t % 3.2) / 1.1 // a band of light slides over the letters every 3 seconds
+    glint.current.visible = !still && q < 1
+    glint.current.position.x = -0.5 + q
+    ;(glint.current.material as THREE.MeshBasicMaterial).opacity = 0.75 * Math.sin(Math.min(q, 1) * Math.PI)
+  })
+  return (
+    <group position={[0, 0, 0.13]}>
+      <mesh ref={glint} position={[0, -0.41, -0.025]} rotation={[0, 0, -0.3]} raycast={() => null}><planeGeometry args={[0.11, 0.7]} /><meshBasicMaterial color="#fff" transparent depthWrite={false} toneMapped={false} /></mesh>
+      <group ref={stars}>
+        {STARS.map(([x, y, , c], i) => <mesh key={i} geometry={geo} position={[x, y, i * 0.002]} raycast={() => null}><meshBasicMaterial color={c} side={THREE.DoubleSide} toneMapped={false} /></mesh>)}
+      </group>
+    </group>
+  )
+}
+
+/** The words on the job sign keep their full colour, tested or not. */
+const LOUD: Mix = { value: 1 }
+function Sign({ still }: { still: boolean }) {
   const board = useRef<THREE.Group>(null)
   useFrame(({ clock }) => {
     const s = useStore.getState()
@@ -176,8 +216,12 @@ function Sign() {
       <Ball s={0.08} position={[0, 1.78, 0]} c="#8a5a33" />
       <group ref={board} position={[0, 1.62, 0.09]}>
         <Box a={[1.3, 0.84, 0.08]} position={[0, -0.4, 0]} c="#fffdf3" rad={0.06} />
-        <Txt text="OPEN" cap={0.27} depth={0.03} bevel={0.008} c="#d6338a" position={[0, -0.34, 0.04]} />
-        <Txt text="TO WORK" cap={0.2} depth={0.03} bevel={0.006} c="#33201a" position={[0, -0.68, 0.04]} />
+        <Tone mix={LOUD}>
+          <Box a={[1.18, 0.72, 0.02]} position={[0, -0.4, 0.036]} c="#fffef8" rad={0.04} />
+          <Txt text="OPEN" cap={0.29} depth={0.035} bevel={0.014} c="#d3126f" position={[0, -0.355, 0.045]} />
+          <Txt text="TO WORK" cap={0.215} depth={0.035} bevel={0.012} c="#2a120c" position={[0, -0.69, 0.045]} />
+        </Tone>
+        <Sparkle still={still} />
       </group>
     </group>
   )
@@ -301,7 +345,7 @@ export function Items({ layout: L, still }: { layout: Layout; still: boolean }) 
   return (
     <>
       <Pick id="cadillac" place={L.cadillac} hit={{ a: [5.8, 3.4, 1.4], p: [0, 1.7, 0] }}><Cadillac still={still} /></Pick>
-      <Pick id="sign" place={L.sign} hit={{ a: [1.35, 1.9, 0.5], p: [0, 0.95, 0] }}><Sign /></Pick>
+      <Pick id="sign" place={L.sign} hit={{ a: [1.35, 1.9, 0.5], p: [0, 0.95, 0] }}><Sign still={still} /></Pick>
       <Pick id="desk" place={L.desk} hit={{ a: [2.6, 0.92, 1], p: [0, 0.45, 0] }}><Desk /></Pick>
       <Pick id="laptop" place={L.laptop} hit={{ a: [0.7, 0.5, 0.5], p: [0, 0.25, -0.05] }}>
         <Laptop />
