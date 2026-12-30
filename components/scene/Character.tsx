@@ -35,8 +35,8 @@ const rest: Pose = { l: [0.42, 0.02, 0.1], r: [-0.42, 0.02, 0.1], head: [0, 0, 0
 function pose(a: Action, t: number, line: number): Pose {
   switch (a) {
     case 'wave':
-      return { ...rest, l: [0.42, 0.14, 0.3], r: [-0.62 + S(t * 9) * 0.1, 0.82, 0.2], head: [0, 0, S(t * 2.2) * 0.07], hop: Math.abs(S(t * 4.5)) * 0.03,
-        face: { mouth: 'grin', brow: 0.4 }, prop: 'laptop', at: [0.36, 0.2, 0.3], rot: [0.1, -0.35, 0] }
+      return { ...rest, l: [0.52, 0.06, 0.28], r: [-0.62 + S(t * 9) * 0.1, 0.82, 0.2], head: [0, 0, S(t * 2.2) * 0.07], hop: Math.abs(S(t * 4.5)) * 0.03,
+        face: { mouth: 'grin', brow: 0.4 }, prop: 'laptop', at: [0.53, 0.11, 0.3], rot: [0.1, -0.3, 0] }
     case 'work':
       return { ...rest, l: [0.22, 0.2, 0.36], r: [-0.1 + S(t * 13) * 0.05, 0.3 + Math.abs(S(t * 17)) * 0.035, 0.32], head: [0.2, 0.05 + S(t * 0.9) * 0.05, 0.03],
         face: { lookY: -0.8, mouth: t % 5 > 3.6 ? 'grin' : 'smile' }, prop: 'laptop', at: [0.02, 0.23, 0.53], rot: [0.12, 0.12, 0] }
@@ -145,6 +145,8 @@ const knitAt = (y: number) => {
   const [r0, y0] = KNIT[i - 1], [r1, y1] = KNIT[i]
   return r0 + ((r1 - r0) * (y - y0)) / (y1 - y0)
 }
+/** A point resting on the front of the sweater. */
+const onKnit = (x: number, y: number): V3 => [x, y, 0.82 * Math.sqrt(knitAt(y) ** 2 - x * x) + 0.012]
 const band = (a: number, b: number, out: number): [number, number][] => [[knitAt(a), a], [knitAt(a) + out, a], [knitAt(b) + out, b], [knitAt(b), b]]
 
 function plaid() {
@@ -400,6 +402,12 @@ export function Character({ layout, still }: { layout: Layout; still: boolean })
             {[0.105, 0.155, 0.205].map((y) => <Lathe key={y} c={PALE} r={0.95} pts={band(y, y + 0.014, 0.008)} />)}
           </group>
           <Torus a={[0.115, 0.03]} position={[0, 0.635, 0]} rotation={[Math.PI / 2, 0, 0]} scale={[1.05, 0.95, 1]} c={RIB} r={0.95} />
+          {/* Small gold necklace with a cross */}
+          <Tube rad={0.0065} c="#e3ab2b" m={0.75} r={0.28} pts={[onKnit(-0.12, 0.6), onKnit(-0.085, 0.53), onKnit(0, 0.455), onKnit(0.085, 0.53), onKnit(0.12, 0.6)]} />
+          <group position={onKnit(0, 0.4)} rotation={[-0.14, 0, 0]}>
+            <Box a={[0.021, 0.1, 0.016]} c="#e3ab2b" m={0.75} r={0.28} rad={0.006} />
+            <Box a={[0.066, 0.021, 0.016]} position={[0, 0.017, 0]} c="#e3ab2b" m={0.75} r={0.28} rad={0.006} />
+          </group>
           <Cyl a={[0.09, 0.1, 0.16]} position={[0, 0.68, 0]} c={SKIN} />
 
           {([[upL, 1], [upR, -1]] as const).map(([ref, s]) => (
@@ -420,7 +428,7 @@ export function Character({ layout, still }: { layout: Layout; still: boolean })
           ))}
 
           <group ref={head} position={[0, 0.74, 0]}>
-            <group position={[0, 0.62, 0.02]}>
+            <group position={[0, 0.65, 0.02]}>
               <Head texture={texture} />
               <group ref={steam} visible={false}>
                 {[0, 1, 2, 3, 4, 5].map((i) => <mesh key={i}><sphereGeometry args={[1, 12, 10]} /><meshStandardMaterial color="#fff" roughness={1} /></mesh>)}

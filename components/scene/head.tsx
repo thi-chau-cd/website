@@ -7,12 +7,11 @@ export const SKIN = '#ffe2cd'
 const HAIR = '#35211a'
 const HAIR2 = '#48291d'
 
-/** Chibi head: full cheeks, small chin, slightly flat face. */
+/** Chibi head: full cheeks, soft round jaw. */
 function shape(v: THREE.Vector3) {
   const { x, y, z } = v
-  const cheek = 1 + 0.045 * Math.exp(-(((y + 0.2) / 0.34) ** 2))
-  const chin = y < -0.35 ? 1 - (-0.35 - y) * 0.42 : 1
-  v.set(x * cheek * chin, y * 0.95, z * (z > 0 ? 0.95 * chin : 1))
+  const cheek = 1 + 0.15 * Math.exp(-(((y + 0.45) / 0.24) ** 2))
+  v.set(x * cheek * 0.965, y * (y < 0 ? 1.03 : 0.97), z * (z > 0 ? 0.95 : 1))
   return v
 }
 const R = 0.7
@@ -87,8 +86,8 @@ function capGeo() {
   const pos: number[] = [], idx: number[] = []
   const line = (az: number) => {
     const a = Math.abs(az)
-    if (a < 70) return 44 - 18 * (a / 70) ** 2
-    if (a < 100) return THREE.MathUtils.lerp(26, -30, THREE.MathUtils.smoothstep(a, 70, 100))
+    if (a < 74) return 47 - 13 * (a / 74) ** 2
+    if (a < 100) return THREE.MathUtils.lerp(34, -30, THREE.MathUtils.smoothstep(a, 74, 100))
     return THREE.MathUtils.lerp(-30, -46, (a - 100) / 80)
   }
   for (let i = 0; i <= U; i++) {
@@ -112,8 +111,8 @@ function hair() {
   const add = (g: THREE.BufferGeometry, c = HAIR) => out.push({ g, c })
   const PART = 14
   // Swept fringe: strands fall from an off-centre parting and frame the face.
-  const left = [[PART + 4, 40, 34, 58, 14, 0.16], [PART + 12, 52, 28, 70, -4, 0.15], [PART + 22, 64, 24, 82, -26, 0.13]]
-  const right = [[PART - 4, 6, 38, -36, 24, 0.17], [PART - 8, -16, 38, -54, 12, 0.17], [PART - 14, -38, 34, -68, -4, 0.15], [PART - 20, -56, 28, -82, -26, 0.13]]
+  const left = [[PART + 4, 36, 40, 56, 24, 0.15], [PART + 12, 52, 34, 70, 12, 0.14], [PART + 22, 66, 32, 82, 2, 0.13]]
+  const right = [[PART - 4, 4, 42, -34, 31, 0.15], [PART - 8, -18, 41, -54, 22, 0.15], [PART - 14, -40, 37, -69, 11, 0.14], [PART - 20, -60, 34, -82, 2, 0.13]]
   for (const [a0, a1, e1, a2, e2, w] of [...left, ...right])
     add(lock([at(a0, 74, 1.07), at((a0 + a1) / 2, (74 + e1) / 2 + 5, 1.1), at(a1, e1, 1.09), at(a2, e2, 1.05)], w, 0.05, 0.6), Math.abs(a1) % 4 ? HAIR : HAIR2)
   // Pulled back over the top towards the clip.
@@ -121,12 +120,12 @@ function hair() {
     add(lock([at(a, 52, 1.05), at(a * 1.05, 76, 1.09), at(180 - a * 0.5, 66, 1.1), at(180 - a * 0.16, 34, 1.1)], 0.15, 0.04, 0.6), a % 20 ? HAIR : HAIR2)
   // Side strands in front of the ears.
   for (const s of [-1, 1]) {
-    add(lock([at(s * 78, 24, 1.07), at(s * 84, -8, 1.08), at(s * 80, -40, 1.12), at(s * 66, -66, 1.2), new THREE.Vector3(s * 0.36, -0.98, 0.36)], 0.085, 0.045, 0.6), HAIR2)
+    add(lock([at(s * 88, 30, 1.05), at(s * 110, -4, 1.07), at(s * 114, -34, 1.08), new THREE.Vector3(s * 0.62, -0.78, -0.04), new THREE.Vector3(s * 0.5, -1.08, 0.28)], 0.08, 0.045, 0.6), HAIR2)
   }
   // Long hair, resting on the shoulders and curling at the ends.
   const N = 13
   for (let i = 0; i < N; i++) {
-    const a = 92 + (176 * i) / (N - 1)
+    const a = 108 + (144 * i) / (N - 1)
     const rad = THREE.MathUtils.degToRad(a)
     const x = Math.sin(rad), z = Math.cos(rad)
     const len = 1.2 + 0.1 * Math.sin(i * 2.1)
