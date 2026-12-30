@@ -239,8 +239,9 @@ function Rig({ layout, tall, still }: { layout: Layout; tall: boolean; still: bo
     const cam = camera as THREE.PerspectiveCamera
     const { selected } = useStore.getState()
     const desktop = size.width >= 820
-    const panelW = selected && desktop ? (selected === 'shield' ? Math.min(760, size.width * 0.56) : Math.min(440, size.width * 0.42)) + 24 : 0
-    const panelH = selected && !desktop ? size.height * 0.5 : 144
+    const panel = selected && selected !== 'checklist'
+    const panelW = panel && desktop ? (selected === 'shield' ? Math.min(760, size.width * 0.56) : Math.min(440, size.width * 0.42)) + 24 : 0
+    const panelH = panel && !desktop ? size.height * 0.5 : 144
     const w = size.width - panelW, h = size.height - panelH
     const tan = Math.tan(THREE.MathUtils.degToRad(cam.fov / 2))
     // Size of the picture to fit, in world units

@@ -1,6 +1,6 @@
 'use client'
 import { Component, lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
-import { items, itemById, jobs, lines, me, type Item } from '@/lib/content'
+import { CAREER_URL, items, itemById, jobs, lines, me, type Item } from '@/lib/content'
 import { allTested, LIGHTS, useStore } from '@/lib/store'
 import { ContactForm } from './ContactForm'
 
@@ -71,7 +71,7 @@ function Panel({ item, demo, bugs }: { item: Item; demo?: boolean; bugs: { squas
   const box = useRef<HTMLElement>(null)
   useEffect(() => { title.current?.focus({ preventScroll: true }); box.current?.scrollTo(0, 0) }, [item.id])
   const i = items.findIndex((x) => x.id === item.id)
-  const next = items[(i + 1) % items.length]
+  const next = [...items.slice(i + 1), ...items].find((x) => x.id !== 'checklist')! // the checklist leads to another page
   return (
     <aside className={`panel ${item.image ? 'wide' : ''}`} ref={box} aria-labelledby="panel-title">
       <button className="close" onClick={() => select(null)} aria-label="Close">
@@ -93,6 +93,7 @@ function Panel({ item, demo, bugs }: { item: Item; demo?: boolean; bugs: { squas
           ))}
         </ol>
       )}
+      {item.kind === 'jobs' && <a className="more" href={CAREER_URL}>Read the full CV</a>}
       {item.kind === 'bugs' && (
         <p className="count" role="status">
           <strong>{bugs.squashed}</strong> {bugs.squashed === 1 ? 'bug' : 'bugs'} squashed by you
@@ -124,6 +125,22 @@ export function Showcase({ demo }: { demo?: boolean }) {
     return () => { m.removeEventListener('change', f); removeEventListener('keydown', esc) }
   }, [select])
 
+  // Ticking the clipboard: she runs to it, a sheet of paper slides up, and the career page opens.
+  const leaving = selected === 'checklist'
+  useEffect(() => {
+    if (!leaving) return
+    const id = setTimeout(() => { select(null); if (CAREER_URL.startsWith('#')) location.hash = CAREER_URL; else location.assign(CAREER_URL) }, still ? 0 : 1500)
+    return () => clearTimeout(id)
+  }, [leaving, still, select])
+  // Remember what was tested, so the count is still there after a visit to the career page.
+  useEffect(() => {
+    try {
+      const old = JSON.parse(sessionStorage.getItem('tested') ?? '{}')
+      if (Object.keys(old).length) useStore.setState((s) => ({ tested: { ...old, ...s.tested } }))
+    } catch {}
+    return useStore.subscribe((s) => { try { sessionStorage.setItem('tested', JSON.stringify(s.tested)) } catch {} })
+  }, [])
+
   // Keep the chosen item's button in view on narrow screens.
   const run = useRef<HTMLUListElement>(null)
   useEffect(() => {
@@ -132,7 +149,7 @@ export function Showcase({ demo }: { demo?: boolean }) {
   }, [selected, still])
 
   return (
-    <main className={`show ${selected ? 'has-panel' : ''}`}>
+    <main className={`show ${selected && !leaving ? 'has-panel' : ''}`}>
       <div className="stage">
         {mounted && <Bubble />}
         <Guard>{mounted && <Suspense fallback={null}><Scene still={still} onReady={() => setReady(true)} /></Suspense>}</Guard>
@@ -151,12 +168,13 @@ export function Showcase({ demo }: { demo?: boolean }) {
               <button key={l} className={l} onClick={() => setLights(l)} aria-pressed={lights === l} aria-label={LIGHT_NAMES[l]} title={LIGHT_NAMES[l]} />
             ))}
           </div>
-          {!demo && <a href="/resume">Text résumé</a>}
+          <a href={CAREER_URL}>Career</a>
           <a href={me.linkedin}>LinkedIn</a>
         </nav>
       </header>
 
-      {selected && <Panel item={itemById[selected]} demo={demo} bugs={bugs} />}
+      {leaving && <div className="sheet" aria-hidden="true" />}
+      {selected && !leaving && <Panel item={itemById[selected]} demo={demo} bugs={bugs} />}
 
       <footer>
         <div className="status">

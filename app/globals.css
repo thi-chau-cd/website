@@ -79,6 +79,9 @@ a { color: inherit; text-underline-offset: 3px; }
 .jobs ul { margin-top: 6px; color: var(--soft); display: grid; gap: 6px; list-style: disc; padding-left: 20px; }
 .count { padding: 16px 18px; border-radius: 14px; background: var(--mist); }
 .count strong { font: 400 24px/1 var(--display); }
+.more { display: inline-block; margin-top: 24px; font-weight: 600; }
+.sheet { position: absolute; z-index: 20; inset: 0; background: #fffbef; border-radius: 28px 28px 0 0; animation: sheet .5s .95s cubic-bezier(.3, .8, .3, 1) both; }
+@keyframes sheet { from { translate: 0 100%; } }
 .next { display: block; width: 100%; min-height: 48px; margin-top: 26px; border: 2px solid var(--ink); border-radius: 14px; background: none; font-weight: 600; }
 .next:hover { background: var(--ink); color: var(--cream); }
 
@@ -103,12 +106,6 @@ input:focus, textarea:focus { border-color: var(--pink); outline: 0; }
 
 .bubble.mad { background: var(--pink); color: var(--cream); font: 400 22px/1.15 var(--display); padding: 12px 16px; }
 
-.cv { min-height: 100%; background: var(--cream); }
-.cv > div { max-width: 780px; margin: 0 auto; padding: 40px 24px 72px; }
-.cv h1 { font: 400 52px/1.05 var(--display); margin-top: 20px; }
-.cv h2 { font: 400 28px/1.15 var(--display); margin: 44px 0 16px; }
-.cv .reach { margin: 18px 0 0; }
-.cv .intro { margin-top: 14px; font-size: 18px; max-width: 62ch; }
 
 @media (max-width: 819px) {
   .show header { padding: 14px 16px 0; }

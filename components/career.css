@@ -1,0 +1,130 @@
+/* The career page: a CV on a pink clipboard, in the colours of the 3D stage. */
+.career { --paper: #fffbef; --rule: #cfe6f3; --board: #f9b4cc; --edge: #e98bab; position: relative; min-height: 100vh; padding: 20px 20px 72px; overflow-x: clip; background: linear-gradient(#a8d8f3, #d6eefb 60%, #a8d8f3); }
+.career h1, .career h2 { font-family: var(--display); font-weight: 400; line-height: 1.05; text-wrap: balance; }
+.career h3 { font-size: 18px; line-height: 1.3; }
+.career section, .career .board { scroll-margin-top: 24px; }
+.sky i { position: absolute; width: 190px; height: 58px; border-radius: 40px; background: #fff4d3; }
+.sky i::before, .sky i::after { content: ''; position: absolute; bottom: 14px; border-radius: 50%; background: inherit; }
+.sky i::before { left: 28px; width: 72px; height: 72px; } .sky i::after { right: 32px; width: 92px; height: 92px; }
+.sky i:nth-child(1) { left: -60px; top: 170px; } .sky i:nth-child(2) { right: -70px; top: 420px; scale: 1.25; } .sky i:nth-child(3) { left: -90px; top: 38%; scale: 1.3; }
+.sky i:nth-child(4) { right: -60px; top: 62%; } .sky i:nth-child(5) { left: -50px; top: 86%; }
+.back { position: relative; max-width: 1040px; margin: 0 auto 44px; font-weight: 600; }
+.back a { display: inline-block; padding: 10px 0; }
+
+.board { position: relative; max-width: 1040px; margin: 0 auto; padding: 58px 26px 30px; border-radius: 44px; background: linear-gradient(100deg, #fbc4d7, var(--board) 40%, #f5a5c1); box-shadow: inset 0 3px 0 #ffdbe7, inset 0 -9px 0 var(--edge), 0 26px 60px rgb(40 95 145 / .3); }
+.clip { position: absolute; z-index: 2; top: -26px; left: 50%; translate: -50%; width: 270px; height: 84px; border-radius: 26px 26px 16px 16px; background: linear-gradient(#b5e0f8, #7dc1ea 65%, #5fa9d8); box-shadow: inset 0 3px 0 #dcf2fd, inset 0 -5px 0 #4a94c6, 0 8px 14px rgb(40 80 125 / .28); }
+.clip::before { content: ''; position: absolute; left: 50%; top: -30px; translate: -50%; width: 74px; height: 58px; border: 13px solid #4a9bd0; border-bottom: 0; border-radius: 40px 40px 0 0; z-index: -1; }
+.clip i { position: absolute; left: 50%; top: 32px; translate: -50%; width: 150px; height: 14px; border-radius: 9px; background: #4a94c6; }
+.paper { position: relative; padding: 74px 56px 56px; border-radius: 22px; background: var(--paper); box-shadow: 0 3px 0 #efe2bd, 0 9px 0 -3px #fff6dc, 0 12px 0 -3px #ead9ac; }
+.tabs { position: absolute; left: calc(100% - 4px); top: 190px; bottom: 90px; }
+.tabs a { display: flex; align-items: center; width: 118px; min-height: 48px; margin-bottom: 10px; padding: 0 14px; border-radius: 0 16px 16px 0; background: #fff1c4; font-weight: 600; font-size: 15px; text-decoration: none; box-shadow: 0 5px 12px rgb(40 95 145 / .2); }
+.tabs a:nth-child(even) { background: #8ecbef; }
+.tabs a:hover { background: var(--ink); color: var(--cream); }
+
+.top { display: grid; grid-template-columns: minmax(0, 1fr) 270px; gap: 32px; align-items: end; }
+.top h1 { font-size: clamp(52px, 8vw, 84px); }
+.role { margin-top: 6px; font-weight: 600; font-size: 22px; color: var(--pink); }
+.intro { margin-top: 16px; font-size: 18px; max-width: 52ch; }
+.thi { display: block; width: 100%; height: auto; }
+.card { margin-top: 24px; }
+.card div { display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 12px; padding: 9px 0; border-bottom: 2px solid var(--rule); }
+.card dt { color: var(--soft); }
+.card dd { font-weight: 600; overflow-wrap: anywhere; }
+.card b { display: inline-block; padding: 1px 12px; border-radius: 9px; background: #d3126f; color: #fff8e2; font-weight: 600; }
+.acts { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 26px; }
+.acts > * { display: grid; place-items: center; min-height: 48px; padding: 0 22px; border: 2px solid var(--ink); border-radius: 24px; background: none; font-weight: 600; text-decoration: none; }
+.acts .main, .acts > *:hover { background: var(--ink); color: var(--cream); }
+.acts .main:hover { background: var(--pink); border-color: var(--pink); }
+
+.paper section { margin-top: 60px; padding-top: 44px; border-top: 2px dashed #a9d3ea; }
+.paper h2 { display: flex; align-items: center; gap: 16px; margin-bottom: 28px; font-size: 42px; }
+.icon { flex: none; display: block; }
+.ticks { display: grid; gap: 9px; }
+.ticks li { position: relative; padding-left: 34px; line-height: 1.5; }
+.tick { position: absolute; left: 0; top: 1px; overflow: visible; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.tick rect { fill: #fff; stroke: #7fbfe4; stroke-width: 2; }
+.tick path { stroke: #d6338a; stroke-width: 3.6; stroke-dasharray: 1; }
+
+.skills { columns: 2; column-gap: 24px; }
+.skills article { position: relative; break-inside: avoid; margin-bottom: 24px; padding: 24px; border-radius: 22px; background: #e2f3fc; }
+.skills article:nth-child(3n + 2) { background: #fff0c6; }
+.skills article:nth-child(3n) { background: #fde3ec; }
+.skills .icon { margin: -6px 0 8px -8px; }
+.skills h3 { margin-bottom: 12px; font-size: 20px; }
+
+.path { position: relative; }
+.path > li { position: relative; display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 24px; padding-bottom: 40px; }
+.path > li:last-child { padding-bottom: 0; }
+.path > li:not(:last-child)::before { content: ''; position: absolute; left: 40px; top: 84px; bottom: 4px; border-left: 4px dotted #8ecbef; }
+.path h3 { font-size: 23px; }
+.path .when { font-weight: 600; color: var(--pink); }
+.path .when span { white-space: nowrap; }
+.path .about { margin: 6px 0 14px; color: var(--soft); }
+.ai { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 4px 12px; margin-top: 20px; padding: 18px 22px; border-radius: 20px; background: #fde3ec; }
+.ai h4 { margin: 0; font-size: 17px; }
+.ai .ticks { grid-column: 1 / -1; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); }
+
+.say { margin: -14px 0 24px; font-size: 18px; }
+.steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; }
+.steps li { padding: 18px; border-radius: 20px; background: #e2f3fc; }
+.steps h3 { margin: 8px 0 6px; font-size: 20px; }
+.steps p { font-size: 15px; }
+.study { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+.study li { padding: 20px 22px; border-radius: 20px; background: #fff0c6; }
+.study p { color: var(--soft); }
+.write { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 5fr); gap: 40px; font-size: 17px; }
+.write img { display: block; width: min(190px, 60%); height: auto; margin: 24px auto 0; }
+
+/* Ticks draw themselves as the page scrolls, where the browser can do it. */
+@supports (animation-timeline: view()) {
+  @media screen and (prefers-reduced-motion: no-preference) {
+    .tick path { animation: tick linear both; animation-timeline: view(); animation-range: entry 60% cover 22%; }
+    @keyframes tick { from { stroke-dashoffset: 1; } 30% { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+  }
+}
+@media (prefers-reduced-motion: no-preference) { html:has(.career) { scroll-behavior: smooth; } }
+
+/* No room beside the board: the tabs become a row on the paper's top edge. */
+@media (max-width: 1290px) {
+  .tabs { position: relative; inset: auto; display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: 10px 0 0; padding: 0 8px; }
+  .tabs a { width: auto; min-height: 44px; margin: 0; border-radius: 14px 14px 0 0; box-shadow: none; }
+  .paper { padding-top: 44px; }
+}
+@media (max-width: 760px) {
+  .career { padding: 12px 10px 40px; }
+  .back { margin: 0 6px 42px; }
+  .board { padding: 52px 10px 18px; border-radius: 30px; }
+  .clip { width: 200px; height: 68px; top: -22px; } .clip i { top: 26px; width: 110px; }
+  .tabs { gap: 5px; padding: 0; } .tabs a { padding: 0 10px; font-size: 14px; }
+  .paper { padding: 28px 18px 32px; border-radius: 18px; }
+  .top { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .thi { grid-row: 1; width: 190px; margin: 0 auto; }
+  .top h1 { font-size: 54px; } .role { font-size: 20px; } .intro { font-size: 17px; }
+  .card div { grid-template-columns: 82px minmax(0, 1fr); }
+  .paper section { margin-top: 40px; padding-top: 32px; }
+  .paper h2 { font-size: 32px; gap: 10px; } .paper h2 .icon { width: 58px; height: 58px; }
+  .skills { columns: 1; } .skills article { padding: 20px 18px; margin-bottom: 16px; } .skills .icon { float: right; width: 64px; height: 64px; margin: -8px -6px 0 8px; } .skills h3 { min-height: 40px; }
+  .path > li { grid-template-columns: minmax(0, 1fr); gap: 6px; } .path > li::before { display: none; }
+  .steps { grid-template-columns: 1fr 1fr; gap: 10px; } .steps li { padding: 14px; }
+  .study, .write { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .write img { display: none; }
+}
+
+/* On paper: just the CV. */
+@media print {
+  @page { margin: 12mm 14mm; }
+  body, .career, .paper { background: #fff !important; }
+  .career, .board, .paper { padding: 0; box-shadow: none; background: none; max-width: none; }
+  .sky, .back, .clip, .tabs, .acts, #method, #contact { display: none !important; }
+  .career { font-size: 10pt; line-height: 1.35; min-height: 0; }
+  .top { grid-template-columns: minmax(0, 1fr) 34mm; } .top h1 { font-size: 34pt; } .role { font-size: 14pt; } .intro { font-size: 11pt; margin-top: 6pt; }
+  .card { margin-top: 8pt; } .card div { padding: 3pt 0; }
+  .paper section { margin-top: 14pt; padding-top: 12pt; } .paper h2 { font-size: 20pt; margin-bottom: 8pt; break-after: avoid; } .paper h2 .icon { width: 30pt; height: 30pt; }
+  .skills { column-gap: 8pt; } .skills article { padding: 6pt 8pt; margin-bottom: 6pt; font-size: 9pt; } .skills .icon { position: absolute; right: 6pt; top: 3pt; width: 22pt; height: 22pt; margin: 0; } .skills h3, .steps h3, .career h3 { font-size: 12pt; margin: 0 0 3pt; }
+  .ticks { gap: 2pt; } .ticks li { padding-left: 16pt; line-height: 1.35; } .tick { width: 10pt; height: 10pt; top: 2pt; }
+  .path > li { grid-template-columns: 34pt minmax(0, 1fr); gap: 10pt; padding-bottom: 10pt; } .path .icon { width: 34pt; height: 34pt; } .path > li::before { display: none; }
+  .path h3, .path .when, .path .about { break-after: avoid; } .path .about { margin: 2pt 0 4pt; } .path li li { break-inside: avoid; }
+  .ai { padding: 6pt 10pt; margin-top: 6pt; break-inside: avoid; } .ai .icon { width: 24pt; height: 24pt; }
+  .study li { padding: 8pt; break-inside: avoid; }
+  * { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+}

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { items } from '../lib/content'
+import { cv, items } from '../lib/content'
 
 test('every item opens its panel, and testing all of them approves the release', async ({ page }) => {
   const errors: string[] = []
@@ -7,12 +7,16 @@ test('every item opens its panel, and testing all of them approves the release',
   await page.goto('/')
   await expect(page.locator('canvas')).toBeVisible()
   await page.locator('[data-id="laptop"]').click()
-  for (const [i, item] of items.entries()) {
+  const rooms = items.filter((i) => i.id !== 'checklist') // the checklist opens the career page instead
+  for (const [i, item] of rooms.entries()) {
     await expect(page.getByRole('heading', { level: 2, name: item.title })).toBeVisible()
-    if (i < items.length - 1) await page.getByRole('button', { name: /^Next:/ }).click()
+    if (i < rooms.length - 1) await page.getByRole('button', { name: /^Next:/ }).click()
   }
   await page.keyboard.press('Escape')
   await expect(page.locator('.panel')).toHaveCount(0)
+  await page.locator('[data-id="checklist"]').click()
+  await expect(page).toHaveURL(/\/career$/)
+  await page.getByRole('link', { name: 'Back to the 3D stage' }).click()
   await expect(page.getByText('Release approved!')).toBeVisible()
   expect(errors).toEqual([])
 })
@@ -52,11 +56,18 @@ test('the bug counter adds up', async ({ request }) => {
   expect(second).toBeGreaterThanOrEqual(first + 2)
 })
 
-test('text résumé works, and nothing scrolls sideways', async ({ page }) => {
-  await page.goto('/resume')
-  await expect(page.getByRole('heading', { name: 'Experience' })).toBeVisible()
+test('the career page shows the full CV, and nothing scrolls sideways', async ({ page }) => {
+  await page.goto('/career')
+  await expect(page.getByRole('heading', { level: 1, name: 'Thi Chau' })).toBeVisible()
+  for (const j of cv) await expect(page.getByText(j.dates).first()).toBeAttached()
+  for (const img of await page.locator('.career img').all()) expect(await img.evaluate(async (i: HTMLImageElement) => { await i.decode(); return i.naturalWidth })).toBeGreaterThan(0)
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
   await expect(page.locator('a[href^="tel:"]')).toHaveCount(0) // the phone number stays private
+})
+
+test('career.<domain> opens the career page, and the old résumé link still works', async ({ request }) => {
+  expect(await (await request.get('/', { headers: { host: 'career.example.com' } })).text()).toContain('Where I have worked')
+  expect((await request.get('/resume')).url()).toContain('/career')
 })
 
 test('now and then she sits down at the desk to test, and shouts', async ({ page }) => {

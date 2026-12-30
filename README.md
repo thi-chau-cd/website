@@ -31,6 +31,15 @@ npm run dev
 
 Without a database the site still works; the contact form tells visitors to email instead.
 
+## The career subdomain
+
+The CV lives at `/career`. Ticking the clipboard on the stage opens it. To give it its own address you need your own domain:
+
+1. In Netlify, open *Domain management* and add both `yourdomain.com` and `career.yourdomain.com` to this project. Visitors of `career.…` get the career page automatically (see `next.config.mjs`).
+2. Add two environment variables and deploy again: `NEXT_PUBLIC_CAREER_URL=https://career.yourdomain.com` and `NEXT_PUBLIC_SITE_URL=https://yourdomain.com`.
+
+The 3D icons are drawn from `components/scene/icons.tsx`. After changing one, run `node scripts/render-icons.mjs`.
+
 ## Read your messages
 
 ```bash
