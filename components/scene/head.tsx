@@ -5,11 +5,11 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { Ball, Mat, Tube, type V3 } from './kit'
 
 const R = 0.7
-export const SKIN = '#ffe2cd'
-const HAIR = '#33272a'
-const HAIR2 = '#3f3132'
-const UNDER = '#211819'
-const SHINE = '#5a4543'
+export const SKIN = '#fbd5b7'
+const HAIR = '#2a1f21'
+const HAIR2 = '#352829'
+const UNDER = '#1b1314'
+const SHINE = '#4f3d3c'
 
 /** Chibi head: round, with full cheeks just under the eyes and a small round chin. */
 function shape(v: THREE.Vector3) {
@@ -211,7 +211,7 @@ export function drawFace(c: CanvasRenderingContext2D, f: Face) {
   }
   // Soft shade under the little button nose
   c.fillStyle = 'rgba(214,120,96,.4)'
-  c.beginPath(); c.ellipse(0, -0.348, 0.034, 0.014, 0, 0, 7); c.fill()
+  c.beginPath(); c.ellipse(0, -0.348, 0.05, 0.013, 0, 0, 7); c.fill()
 
   const LASH = '#1f1312'
   for (const s of [-1, 1]) {
@@ -228,16 +228,16 @@ export function drawFace(c: CanvasRenderingContext2D, f: Face) {
       wing(-0.04)
     } else {
       const k = o * 1.12 - 0.12
-      const lid = () => c.bezierCurveTo(x - s * 0.125, y - 0.03 + 0.2 * k, x + s * 0.065, y - 0.02 + 0.225 * k, outX, outY)
+      const lid = () => c.bezierCurveTo(x - s * 0.125, y - 0.03 + 0.172 * k, x + s * 0.065, y - 0.02 + 0.196 * k, outX, outY)
       c.save()
       c.beginPath(); c.moveTo(inX, inY); lid()
-      c.bezierCurveTo(x + s * 0.12, y - 0.155, x - s * 0.085, y - 0.18, inX, inY)
+      c.bezierCurveTo(x + s * 0.12, y - 0.132, x - s * 0.085, y - 0.152, inX, inY)
       c.fillStyle = '#fffdfb'; c.fill(); c.clip()
       const ix = x - s * 0.012 + f.lookX * 0.026, iy = y - 0.004 + f.lookY * 0.026
       const g = c.createLinearGradient(0, iy + 0.13, 0, iy - 0.13)
-      g.addColorStop(0, '#1c0f0c'); g.addColorStop(0.45, '#4a2614'); g.addColorStop(0.8, '#a55f23'); g.addColorStop(1, '#d99845')
+      g.addColorStop(0, '#130a08'); g.addColorStop(0.45, '#2e1910'); g.addColorStop(0.8, '#5c3520'); g.addColorStop(1, '#8a5733')
       c.fillStyle = g
-      c.beginPath(); c.ellipse(ix, iy, 0.108, 0.13, 0, 0, 7); c.fill()
+      c.beginPath(); c.ellipse(ix, iy, 0.104, 0.118, 0, 0, 7); c.fill()
       c.strokeStyle = 'rgba(28,15,12,.85)'; c.lineWidth = 0.012; c.stroke()
       c.fillStyle = '#140a08'
       c.beginPath(); c.ellipse(ix, iy + 0.006, 0.05, 0.062, 0, 0, 7); c.fill()
@@ -248,23 +248,23 @@ export function drawFace(c: CanvasRenderingContext2D, f: Face) {
       c.fillStyle = '#fff'
       c.beginPath(); c.ellipse(ix - 0.034, iy + 0.056, 0.027, 0.031, 0, 0, 7); c.fill()
       c.beginPath(); c.arc(ix + 0.012, iy + 0.004, 0.012, 0, 7); c.fill()
-      c.fillStyle = 'rgba(255,226,170,.55)'
-      c.beginPath(); c.ellipse(ix + 0.02, iy - 0.088, 0.045, 0.02, 0, 0, 7); c.fill()
+      c.fillStyle = 'rgba(255,220,180,.32)'
+      c.beginPath(); c.ellipse(ix + 0.02, iy - 0.076, 0.04, 0.017, 0, 0, 7); c.fill()
       c.restore()
       c.strokeStyle = LASH; c.lineWidth = 0.027
       c.beginPath(); c.moveTo(inX, inY); lid(); c.stroke()
       wing(0)
       c.strokeStyle = 'rgba(80,44,36,.5)'; c.lineWidth = 0.009
-      c.beginPath(); c.moveTo(outX - s * 0.01, outY - 0.02); c.quadraticCurveTo(x + s * 0.09, y - 0.115, x + s * 0.01, y - 0.133); c.stroke()
+      c.beginPath(); c.moveTo(outX - s * 0.01, outY - 0.02); c.quadraticCurveTo(x + s * 0.09, y - 0.098, x + s * 0.01, y - 0.113); c.stroke()
       // Eyelid crease
       c.strokeStyle = 'rgba(176,98,78,.5)'; c.lineWidth = 0.009
-      c.beginPath(); c.moveTo(x - s * 0.085, y + 0.03 + 0.115 * k); c.quadraticCurveTo(x + s * 0.03, y + 0.03 + 0.185 * k, x + s * 0.13, y + 0.02 + 0.075 * k); c.stroke()
+      c.beginPath(); c.moveTo(x - s * 0.085, y + 0.026 + 0.1 * k); c.quadraticCurveTo(x + s * 0.03, y + 0.03 + 0.16 * k, x + s * 0.13, y + 0.02 + 0.075 * k); c.stroke()
     }
-    // Brow: fine and high
-    const by = 0.075 + Math.max(f.brow, 0) * 0.04
+    // Brow: soft and nearly straight
+    const by = 0.066 + Math.max(f.brow, 0) * 0.04
     const tilt = f.brow < 0 ? f.brow * 0.075 : f.brow * 0.025
-    c.strokeStyle = '#4a332c'; c.lineWidth = f.brow < 0 ? 0.022 : 0.015
-    c.beginPath(); c.moveTo(s * 0.165, by + tilt); c.quadraticCurveTo(s * 0.29, by + 0.062 + tilt * 0.2, s * 0.425, by - 0.004 - tilt * 0.3); c.stroke()
+    c.strokeStyle = 'rgba(66,46,40,.88)'; c.lineWidth = 0.023
+    c.beginPath(); c.moveTo(s * 0.165, by + tilt); c.quadraticCurveTo(s * 0.29, by + 0.042 + tilt * 0.2, s * 0.425, by - 0.006 - tilt * 0.3); c.stroke()
   }
 
   // Mouth: small, close under the nose
@@ -282,12 +282,23 @@ export function drawFace(c: CanvasRenderingContext2D, f: Face) {
     c.restore()
     c.beginPath(); c.ellipse(0, my, w, h, 0, 0, 7); c.stroke()
   } else if (f.mouth === 'grin') {
-    c.beginPath(); c.moveTo(-0.09, my + 0.025); c.quadraticCurveTo(0, my + 0.018, 0.09, my + 0.025); c.quadraticCurveTo(0.06, my - 0.075, 0, my - 0.075); c.quadraticCurveTo(-0.06, my - 0.075, -0.09, my + 0.025)
-    c.fillStyle = '#7a1f22'; c.fill(); c.stroke()
-    c.save(); c.clip()
-    c.fillStyle = '#fff'; c.fillRect(-0.12, my - 0.004, 0.24, 0.05)
-    c.fillStyle = '#f07f7c'; c.beginPath(); c.ellipse(0, my - 0.09, 0.055, 0.035, 0, 0, 7); c.fill()
+    // A broad smile showing the upper teeth
+    const w = 0.132, top = my + 0.022
+    const shape = () => {
+      c.beginPath(); c.moveTo(-w, top); c.quadraticCurveTo(0, my - 0.016, w, top)
+      c.bezierCurveTo(w * 0.72, my - 0.058, w * 0.36, my - 0.078, 0, my - 0.078); c.bezierCurveTo(-w * 0.36, my - 0.078, -w * 0.72, my - 0.058, -w, top); c.closePath()
+    }
+    c.save()
+    shape(); c.fillStyle = '#6d1f22'; c.fill(); c.clip()
+    c.fillStyle = '#fffaf2'
+    c.beginPath(); c.moveTo(-w * 0.86, top + 0.02); c.lineTo(w * 0.86, top + 0.02); c.quadraticCurveTo(w * 0.6, my - 0.046, 0, my - 0.056); c.quadraticCurveTo(-w * 0.6, my - 0.046, -w * 0.86, top + 0.02); c.fill()
+    c.strokeStyle = 'rgba(150,110,96,.28)'; c.lineWidth = 0.004
+    for (const x of [-0.066, -0.034, 0, 0.034, 0.066]) { c.beginPath(); c.moveTo(x, my + 0.03); c.lineTo(x * 0.96, my - 0.06); c.stroke() }
     c.restore()
+    c.strokeStyle = '#d96462'; c.lineWidth = 0.013
+    shape(); c.stroke()
+    c.lineWidth = 0.022
+    c.beginPath(); c.moveTo(-w * 0.62, my - 0.054); c.quadraticCurveTo(0, my - 0.112, w * 0.62, my - 0.054); c.stroke()
   } else {
     // Closed lips: a soft cupid's bow over a fuller lower lip, with level corners
     const up = f.mouth === 'smile' ? 0 : f.mouth === 'frown' ? -0.022 : 0.004
@@ -320,7 +331,9 @@ export function Head({ texture }: { texture: THREE.Texture }) {
       {[-1, 1].map((s) => <Ball key={s} s={[0.06, 0.11, 0.08]} position={[s * 0.69, -0.16, 0.03]} c={SKIN} />)}
       <mesh geometry={cap} castShadow receiveShadow><Mat c={UNDER} r={0.6} side={THREE.DoubleSide} /></mesh>
       {locks.map((l, i) => <mesh key={i} geometry={l.g} castShadow receiveShadow><Mat c={l.c} r={0.36} side={THREE.DoubleSide} /></mesh>)}
-      <Ball s={[0.04, 0.033, 0.034]} position={[0, -0.315, 0.605]} c="#fdd2bb" r={0.5} />
+      {/* Soft round nose */}
+      <Ball s={[0.046, 0.036, 0.038]} position={[0, -0.312, 0.605]} c="#f8c9aa" r={0.5} />
+      {[-1, 1].map((s) => <Ball key={s} s={[0.027, 0.023, 0.026]} position={[s * 0.043, -0.32, 0.6]} c="#f8c9aa" r={0.5} />)}
       {/* Cat-eye glasses */}
       {frames.map(({ s, rim, top }) => (
         <group key={s}>

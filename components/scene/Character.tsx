@@ -37,7 +37,7 @@ function pose(a: Action, t: number, line: number): Pose {
   switch (a) {
     case 'wave':
       return { ...rest, l: [0.4, 0.1, 0.12], r: [-0.55 + S(t * 9) * 0.09, 0.86, 0.36], head: [0, 0, S(t * 2.2) * 0.07], hop: Math.abs(S(t * 4.5)) * 0.03,
-        face: { mouth: 'smile', brow: 0.4 } }
+        face: { mouth: 'grin', brow: 0.4 } }
     case 'work':
       return { ...rest, l: [0.22, 0.2, 0.36], r: [-0.1 + S(t * 13) * 0.05, 0.3 + Math.abs(S(t * 17)) * 0.035, 0.32], head: [0.2, 0.05 + S(t * 0.9) * 0.05, 0.03],
         face: { lookY: -0.8, mouth: t % 5 > 3.6 ? 'grin' : 'smile' }, prop: 'laptop', at: [0.02, 0.23, 0.53], rot: [0.12, 0.12, 0] }
