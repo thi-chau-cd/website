@@ -35,7 +35,7 @@ const rest: Pose = { l: [0.42, 0.02, 0.1], r: [-0.42, 0.02, 0.1], head: [0, 0, 0
 function pose(a: Action, t: number, line: number): Pose {
   switch (a) {
     case 'wave':
-      return { ...rest, l: [0.4, 0.1, 0.12], r: [-0.62 + S(t * 9) * 0.1, 0.82, 0.2], head: [0, 0, S(t * 2.2) * 0.07], hop: Math.abs(S(t * 4.5)) * 0.03,
+      return { ...rest, l: [0.4, 0.1, 0.12], r: [-0.55 + S(t * 9) * 0.09, 0.78, 0.4], head: [0, 0, S(t * 2.2) * 0.07], hop: Math.abs(S(t * 4.5)) * 0.03,
         face: { mouth: 'grin', brow: 0.4 } }
     case 'work':
       return { ...rest, l: [0.22, 0.2, 0.36], r: [-0.1 + S(t * 13) * 0.05, 0.3 + Math.abs(S(t * 17)) * 0.035, 0.32], head: [0.2, 0.05 + S(t * 0.9) * 0.05, 0.03],
@@ -47,7 +47,7 @@ function pose(a: Action, t: number, line: number): Pose {
     }
     case 'yawn': {
       const k = THREE.MathUtils.smoothstep(t % 4.2, 0.3, 1.3) * (1 - THREE.MathUtils.smoothstep(t % 4.2, 2.9, 3.6))
-      return { ...rest, r: [-0.22 - 0.16 * (1 - k), 0.05 + k * 0.6, 0.12 + k * 0.52], l: [0.44 + k * 0.32, 0.05 + k * 0.9, 0.05], head: [-0.24 * k, 0, 0.1 * k], lean: [-0.08 * k, 0, 0.04 * k],
+      return { ...rest, r: [-0.22 - 0.16 * (1 - k), 0.05 + k * 0.6, 0.12 + k * 0.52], l: [0.44 + k * 0.24, 0.05 + k * 0.72, 0.1 + k * 0.28], head: [-0.24 * k, 0, 0.1 * k], lean: [-0.08 * k, 0, 0.04 * k],
         face: { open: k > 0.3 ? 0 : 0.45, mouth: k > 0.1 ? 'open' : 'flat', size: k, brow: 0.7 * k }, prop: null }
     }
     case 'angry':
@@ -56,7 +56,7 @@ function pose(a: Action, t: number, line: number): Pose {
     case 'bowl': {
       if (line < 1) return { ...rest, l: [0.17, 0.62, 0.55], r: [-0.17, 0.62, 0.55], head: [0.28, 0, S(t * 5) * 0.05], lean: [0.12, 0, 0], drop: 0.1, face: { brow: 1, mouth: 'open', size: 0.4, lookY: -1 }, prop: null }
       if (line < 2) return { ...rest, l: [0.2 + S(t * 6) * 0.05, 0.14, 0.56], r: [-0.2 - S(t * 6) * 0.05, 0.14, 0.56], head: [0.3, 0, 0], lean: [0.22, 0, 0], drop: 0.17, face: { mouth: 'flat', lookY: -1 }, prop: null }
-      return { ...rest, l: [0.55, 0.92, 0.12], r: [-0.55, 0.92, 0.12], hop: Math.abs(S(t * 6)) * 0.12, face: { mouth: 'grin', open: 0, brow: 0.6 }, prop: null }
+      return { ...rest, l: [0.66, 0.76, 0.38], r: [-0.66, 0.76, 0.38], hop: Math.abs(S(t * 6)) * 0.12, face: { mouth: 'grin', open: 0, brow: 0.6 }, prop: null }
     }
     case 'spray': {
       const push = t % 1.5 < 0.9 ? 1 : 0
@@ -73,7 +73,7 @@ function pose(a: Action, t: number, line: number): Pose {
       return { ...rest, r: [-0.4, 0.5, 0.42], l: [0.55, 0.42 + S(t * 3) * 0.05, 0.34], head: [-0.06, 0.05, S(t * 1.8) * 0.06], hop: Math.abs(S(t * 3)) * 0.04, face: { mouth: 'grin', lookY: 0.4 }, prop: 'umbrella' }
     case 'shout': {
       const k = 0.5 + 0.5 * S(t * 10)
-      return { ...rest, r: [-0.2, 0.62, 0.56], l: [0.5, 0.86 + S(t * 10) * 0.05, 0.16], head: [-0.05, -0.12, 0], lean: [-0.04, -0.1, 0], hop: k * 0.035,
+      return { ...rest, r: [-0.2, 0.62, 0.56], l: [0.66, 0.72 + S(t * 10) * 0.05, 0.38], head: [-0.05, -0.12, 0], lean: [-0.04, -0.1, 0], hop: k * 0.035,
         face: { mouth: 'open', size: 0.4 + k * 0.5, brow: -0.5, open: 0.9 }, prop: 'megaphone' }
     }
     case 'read':
