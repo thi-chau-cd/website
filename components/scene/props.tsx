@@ -148,18 +148,18 @@ export function OpenBook() {
   )
 }
 
-/** A pink QA mug with a Vietnamese phin filter on top. It is pink from the start, tested or not. Origin: base. */
-const PINK: Mix = { value: 1 }
+/** A blue QA mug with a Vietnamese phin filter on top. It keeps its colour from the start, tested or not. Origin: base. */
+const BLUE: Mix = { value: 1 }
 export function Coffee() {
   return (
-    <Tone mix={PINK}>
-      <Lathe c="#ff6fae" r={0.3} side={THREE.DoubleSide} pts={[[0.001, 0], [0.095, 0], [0.108, 0.012], [0.124, 0.12], [0.128, 0.235], [0.118, 0.238], [0.112, 0.12], [0.001, 0.06]]} />
-      <Torus a={[0.066, 0.017]} position={[0.142, 0.122, 0]} scale={[0.85, 1.1, 1]} c="#ff6fae" r={0.3} />
-      <Txt text="QA" cap={0.105} depth={0.014} bevel={0.003} c="#ffffff" position={[0, 0.07, 0.114]} />
+    <Tone mix={BLUE}>
+      <Lathe c="#3a9ae8" r={0.3} side={THREE.DoubleSide} pts={[[0.001, 0], [0.095, 0], [0.108, 0.012], [0.124, 0.12], [0.128, 0.235], [0.118, 0.238], [0.112, 0.12], [0.001, 0.06]]} />
+      <Torus a={[0.066, 0.017]} position={[0.142, 0.122, 0]} scale={[0.85, 1.1, 1]} c="#3a9ae8" r={0.3} />
+      <Txt text="QA" cap={0.105} depth={0.014} bevel={0.003} c="#fff1c4" position={[0, 0.07, 0.114]} />
       <Cyl a={[0.142, 0.142, 0.014]} position={[0, 0.247, 0]} c="#e9eef2" m={0.6} r={0.28} />
       <Cyl a={[0.088, 0.082, 0.08]} position={[0, 0.294, 0]} c="#e9eef2" m={0.6} r={0.28} />
       <Cyl a={[0.096, 0.096, 0.013]} position={[0, 0.34, 0]} c="#e9eef2" m={0.6} r={0.28} />
-      <Ball s={0.02} position={[0, 0.36, 0]} c="#ff6fae" />
+      <Ball s={0.02} position={[0, 0.36, 0]} c="#3a9ae8" />
     </Tone>
   )
 }
