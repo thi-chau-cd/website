@@ -10,6 +10,7 @@ const HAIR = '#2a1f21'
 const HAIR2 = '#352829'
 const UNDER = '#1b1314'
 const SHINE = '#4f3d3c'
+const VIOLET = '#ad74f2'
 
 /** Chibi head: round, with full cheeks just under the eyes and a small round chin. */
 function shape(v: THREE.Vector3) {
@@ -50,26 +51,28 @@ function at(az: number, el: number, r = 1): THREE.Vector3 {
   return shape(v).multiplyScalar(r)
 }
 
-/** A sculpted strand: an ellipse swept along a curve, lying on the head, tapering to a tip. */
-function lock(points: THREE.Vector3[], w: number, th: number, root = 0.35) {
+/** A sculpted strand: an ellipse swept along a curve, lying on the head, tapering to a tip. `dye` places violet highlights across it, from -1 to 1. */
+function lock(points: THREE.Vector3[], w: number, th: number, root = 0.35, dye: number[] = []) {
   const path = strand(points, w, th, root)
   // Grooves along the length read as bundles of hair.
-  const ridge = (a: number) => 1 + 0.075 * Math.cos(a * 11) + 0.05 * Math.cos(a * 19 + w * 40)
-  const main = sweep(path, 44, ridge)
+  const ridge = (a: number) => 1 + 0.05 * Math.cos(a * 21) + 0.035 * Math.cos(a * 33 + w * 40)
+  const main = sweep(path, 80, ridge)
   // Loose hairs lying over the lock, each on its own line.
-  const fine = Array.from({ length: 6 }, (_, i) => {
+  const over = (off: number, sway: number, phase: number, r: number, sides: number) => sweep(path.map(({ p, b, n, k, w: kw, th: kt }, j) => {
+    const s = j / (path.length - 1), o = THREE.MathUtils.clamp(off + Math.sin(s * 5 + phase) * sway, -0.94, 0.94)
+    const q = p.clone().addScaledVector(b, o * kw * k).addScaledVector(n, Math.sqrt(1 - o * o) * kt * k * 1.04)
+    return { p: q, b, n, k: Math.min(1, 0.35 + s * 3) * (s > 0.7 ? Math.max(1 - ((s - 0.7) / 0.3) ** 2, 0.08) : 1), w: r * 1.5, th: r }
+  }), sides)
+  const N = Math.round(8 + w * 34)
+  const fine = Array.from({ length: N }, (_, i) => {
     const seed = Math.sin((i + 1) * 12.9898 + w * 311 + points[0].x * 57 + points[2].z * 91) * 43758.5453
     const rnd = seed - Math.floor(seed)
-    const off = -0.78 + (1.56 * (i + rnd * 0.8)) / 5.8
-    const sway = (rnd - 0.5) * 0.25
-    return sweep(path.map(({ p, b, n, k, w: kw, th: kt }, j) => {
-      const s = j / (path.length - 1), o = THREE.MathUtils.clamp(off + Math.sin(s * 5 + rnd * 6) * sway * 0.5, -0.92, 0.92)
-      const q = p.clone().addScaledVector(b, o * kw * k).addScaledVector(n, Math.sqrt(1 - o * o) * kt * k * 1.04)
-      const r = 0.0085 + 0.006 * rnd
-      return { p: q, b, n, k: Math.min(1, 0.35 + s * 3) * (s > 0.7 ? Math.max(1 - ((s - 0.7) / 0.3) ** 2, 0.08) : 1), w: r * 1.5, th: r }
-    }), 6)
+    const off = -0.78 + (1.56 * (i + rnd * 0.8)) / (N - 0.2)
+    return over(off, (rnd - 0.5) * 0.14, rnd * 6, 0.0034 + 0.003 * rnd, 4)
   })
-  return { main, fine }
+  // Each highlight is a few hairs side by side.
+  const violet = dye.flatMap((o) => [-2, -1, 0, 1, 2].map((d) => over(o + (d * 0.0135) / w, 0.05 + d * 0.012, o * 9 + d * 0.5, 0.0042 - Math.abs(d) * 0.0005, 5)))
+  return { main, fine, violet }
 }
 
 type Ring = { p: THREE.Vector3; b: THREE.Vector3; n: THREE.Vector3; k: number; w: number; th: number }
@@ -135,9 +138,10 @@ function capGeo() {
 
 /** Full, bouncy hair to the shoulders, with a soft fringe swept across the forehead. */
 function hair() {
-  const by: Record<string, THREE.BufferGeometry[]> = { [HAIR]: [], [HAIR2]: [], [SHINE]: [], [UNDER]: [] }
-  const add = ({ main, fine }: ReturnType<typeof lock>, c = HAIR) => {
+  const by: Record<string, THREE.BufferGeometry[]> = { [HAIR]: [], [HAIR2]: [], [SHINE]: [], [UNDER]: [], [VIOLET]: [] }
+  const add = ({ main, fine, violet }: ReturnType<typeof lock>, c = HAIR) => {
     by[c].push(main)
+    by[VIOLET].push(...violet)
     fine.forEach((g, i) => by[i % 3 === 2 ? UNDER : SHINE].push(g))
   }
   const v = (x: number, y: number, z: number) => new THREE.Vector3(x * 1.09, y, z * 1.06)
@@ -147,15 +151,15 @@ function hair() {
   for (const s of [-1, 1]) {
     const p = PART * 0.6
     // Curtain beside the face, its tip tucking in under the cheek.
-    add(lock([h(p + s * 5, 66, 1.03), h(p + s * 18, 49, 1.07), h(s * 46, 30, 1.07), h(s * 63, 5, 1.05), h(s * 72, -18, 1.04), at(s * 74, -36, 1.07), at(s * 68, -50, 1.07)], 0.14, 0.06, 0.75), HAIR2)
+    add(lock([h(p + s * 5, 66, 1.03), h(p + s * 18, 49, 1.07), h(s * 46, 30, 1.07), h(s * 63, 5, 1.05), h(s * 72, -18, 1.04), at(s * 74, -36, 1.07), at(s * 68, -50, 1.07)], 0.14, 0.06, 0.75, [s * 0.2]), HAIR2)
     // Over the temple, down to the shoulder.
-    add(lock([h(p + s * 6, 77, 1.04), h(s * 40, 54, 1.09), h(s * 68, 24, 1.1), h(s * 78, -8, 1.11), h(s * 80, -36, 1.12), v(s * 0.68, -0.78, 0.2), v(s * 0.71, -1.0, 0.24), v(s * 0.52, -1.2, 0.32)], 0.2, 0.085, 0.75), HAIR)
+    add(lock([h(p + s * 6, 77, 1.04), h(s * 40, 54, 1.09), h(s * 68, 24, 1.1), h(s * 78, -8, 1.11), h(s * 80, -36, 1.12), v(s * 0.68, -0.78, 0.2), v(s * 0.71, -1.0, 0.24), v(s * 0.52, -1.2, 0.32)], 0.2, 0.085, 0.75, [s * 0.1]), HAIR)
     // Over the ear.
-    add(lock([h(s * 10, 87, 1.04), h(s * 78, 56, 1.1), h(s * 96, 22, 1.11), h(s * 98, -12, 1.12), v(s * 0.74, -0.52, -0.02), v(s * 0.79, -0.82, 0.0), v(s * 0.8, -1.05, 0.03), v(s * 0.6, -1.27, 0.12)], 0.21, 0.095, 0.75), HAIR2)
+    add(lock([h(s * 10, 87, 1.04), h(s * 78, 56, 1.1), h(s * 96, 22, 1.11), h(s * 98, -12, 1.12), v(s * 0.74, -0.52, -0.02), v(s * 0.79, -0.82, 0.0), v(s * 0.8, -1.05, 0.03), v(s * 0.6, -1.27, 0.12)], 0.21, 0.095, 0.75, [0]), HAIR2)
     add(lock([h(s * 150, 84, 1.04), h(s * 118, 52, 1.1), h(s * 118, 16, 1.11), h(s * 118, -18, 1.12), v(s * 0.66, -0.6, -0.26), v(s * 0.72, -0.9, -0.24), v(s * 0.72, -1.1, -0.2), v(s * 0.52, -1.29, -0.1)], 0.22, 0.095, 0.75), HAIR)
   }
   // Swept fringe, from the parting across to her right.
-  add(lock([h(PART + 1, 68, 1.05), h(PART - 6, 52, 1.07), h(-14, 38, 1.06), h(-34, 25, 1.05), h(-50, 7, 1.05), h(-58, -10, 1.05)], 0.12, 0.05, 0.7), HAIR)
+  add(lock([h(PART + 1, 68, 1.05), h(PART - 6, 52, 1.07), h(-14, 38, 1.06), h(-34, 25, 1.05), h(-50, 7, 1.05), h(-58, -10, 1.05)], 0.12, 0.05, 0.7, [0.1]), HAIR)
   add(lock([h(PART, 64, 1.06), h(PART - 6, 47, 1.08), h(-8, 32, 1.06), at(-25, 19, 1.1), at(-40, 6, 1.09)], 0.1, 0.045, 0.7), HAIR2)
   add(lock([h(PART - 1, 60, 1.06), h(PART - 3, 45, 1.08), h(1, 32, 1.06), at(-11, 20, 1.09), at(-23, 11, 1.08)], 0.07, 0.04, 0.7), HAIR)
   // A shorter sweep on the other side.
@@ -163,12 +167,12 @@ function hair() {
   // The back, one smooth fall.
   for (const [i, a] of [136, 151, 166, 180, 194, 209, 224].entries()) {
     const rad = THREE.MathUtils.degToRad(a), x = Math.sin(rad), z = Math.cos(rad)
-    add(lock([h(180 + (a - 180) * 0.5, 80, 1.04), h(a, 48, 1.1), h(a, 12, 1.12), h(a, -24, 1.12), v(x * 0.68, -0.7, z * 0.58), v(x * 0.72, -1.02, z * 0.6), v(x * 0.62, -1.3, z * 0.46)], 0.21, 0.09, 0.75), i % 2 ? HAIR2 : HAIR)
+    add(lock([h(180 + (a - 180) * 0.5, 80, 1.04), h(a, 48, 1.1), h(a, 12, 1.12), h(a, -24, 1.12), v(x * 0.68, -0.7, z * 0.58), v(x * 0.72, -1.02, z * 0.6), v(x * 0.62, -1.3, z * 0.46)], 0.21, 0.09, 0.75, i % 2 ? [0.1] : []), i % 2 ? HAIR2 : HAIR)
   }
   // A few extra slim locks so the ends break up naturally.
   for (const s of [-1, 1]) for (const [a, w, len] of [[70, 0.07, 1.12], [88, 0.075, 1.3], [104, 0.07, 1.2], [128, 0.08, 1.36]]) {
     const rad = THREE.MathUtils.degToRad(a * s), x = Math.sin(rad), z = Math.cos(rad)
-    add(lock([h(a * s, 10, 1.12), h(a * s, -26, 1.16), v(x * 0.76, -0.72, z * 0.66 + 0.02), v(x * 0.83, -len + 0.18, z * 0.72), v(x * 0.7, -len - 0.03, z * 0.62)], w, 0.045, 0.4), a % 4 ? HAIR : HAIR2)
+    add(lock([h(a * s, 10, 1.12), h(a * s, -26, 1.16), v(x * 0.76, -0.72, z * 0.66 + 0.02), v(x * 0.83, -len + 0.18, z * 0.72), v(x * 0.7, -len - 0.03, z * 0.62)], w, 0.045, 0.4, a === 70 || a === 104 ? [s * 0.1] : []), a % 4 ? HAIR : HAIR2)
   }
   return Object.entries(by).map(([c, list]) => ({ c, g: mergeGeometries(list)! }))
 }
