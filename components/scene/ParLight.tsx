@@ -6,8 +6,9 @@ import { useStore, type Light } from '@/lib/store'
 import { actor } from './items'
 import { Ball, Box, Cyl, damp, Tone, Torus, type Mix, type V3 } from './kit'
 
-const BODY = '#c07f45', TRIM = '#e8b878'
-const PLAIN: Mix = { value: 0 }
+const BODY = '#0047ab', TRIM = '#3a74cf'
+/** Cobalt blue from the start: the lamps are not something to test. */
+const PAINT: Mix = { value: 1 }
 /** Seven colours per choice, one for each ray of a lamp. */
 const PALETTES: Record<Exclude<Light, 'off'>, THREE.Color[]> = {
   white: ['#ffffff', '#ffffff', '#fdfeff', '#ffffff', '#f8fcff', '#ffffff', '#ffffff'].map((c) => new THREE.Color(c)),
@@ -96,7 +97,7 @@ export function ParLight({ p, yaw, side, still, scale = 1, target }: { p: V3; ya
   })
   const next = () => useStore.getState().nextLights()
   return (
-    <Tone mix={PLAIN}>
+    <Tone mix={PAINT}>
       <object3D ref={aim} position={target} />
       <group position={p} rotation={[0, yaw, 0]} scale={scale}>
         {/* Stand */}
@@ -131,7 +132,7 @@ export function ParLight({ p, yaw, side, still, scale = 1, target }: { p: V3; ya
             <Cyl a={[0.585, 0.56, 0.2]} seg={8} flat position={[0, 0, 0.2]} rotation={[Math.PI / 2, Math.PI / 8, 0]} c={BODY} r={0.45} />
             {[-1, 1].map((x) => <Box key={x} a={[0.13, 0.36, 0.42]} position={[x * 0.575, 0, 0.1]} c={BODY} rad={0.03} />)}
             <Torus a={[0.5, 0.018]} position={[0, 0, 0.3]} c={TRIM} />
-            <Cyl a={[0.49, 0.49, 0.02]} position={[0, 0, 0.3]} rotation={[Math.PI / 2, 0, 0]} c="#7a4a1c" r={0.4} />
+            <Cyl a={[0.49, 0.49, 0.02]} position={[0, 0, 0.3]} rotation={[Math.PI / 2, 0, 0]} c="#0a2c66" r={0.4} />
             <Ball s={0.018} position={[0, 0, 0.315]} c="#fff4cf" />
             <instancedMesh ref={lens} args={[undefined, undefined, LENS.length]} position={[0, 0, 0.315]}>
               <sphereGeometry args={[1, 14, 10]} /><meshBasicMaterial toneMapped={false} />
