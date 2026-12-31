@@ -40,6 +40,8 @@ The CV lives at `/career`. Ticking the clipboard on the stage opens it. To give 
 
 The 3D icons are drawn from `components/scene/icons.tsx`. After changing one, run `node scripts/render-icons.mjs`.
 
+Until the end of 15 February 2027 (the tenth day of Tết) she wears an áo dài. The date is in `lib/season.ts`; the outfit is in `components/scene/AoDai.tsx`.
+
 ## Read your messages
 
 ```bash

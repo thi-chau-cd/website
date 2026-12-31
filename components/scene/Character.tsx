@@ -3,7 +3,9 @@ import { useFrame } from '@react-three/fiber'
 import { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { lines, type Action, type ItemId } from '@/lib/content'
+import { isTet } from '@/lib/season'
 import { useStore } from '@/lib/store'
+import { AoDaiCuff, AoDaiLeg, AoDaiTop, hang, onAoDai, Panels, panels, RED } from './AoDai'
 import { calm, drawFace, Head, SKIN, type Face } from './head'
 import { actor, chair, HELD, PODIUM, route, seat, SIZE, type Layout, type Spot } from './items'
 import { Ball, Box, Cyl, damp, Lathe, Torus, Mat, Tube, type V3 } from './kit'
@@ -332,8 +334,12 @@ export function Character({ layout, still }: { layout: Layout; still: boolean })
   const upL = useRef<THREE.Group>(null), upR = useRef<THREE.Group>(null)
   const loL = useRef<THREE.Group>(null), loR = useRef<THREE.Group>(null)
   const props = useRef<Partial<Record<Prop | 'pencil', THREE.Group | null>>>({})
+  // Until Tết is over she wears an áo dài; after that, her everyday clothes again.
+  const tet = useMemo(isTet, [])
   const skirt = useMemo(skirtGeo, [])
-  useEffect(() => () => skirt.dispose(), [skirt])
+  const flaps = useMemo(panels, [])
+  useEffect(() => () => { skirt.dispose(); flaps.forEach((f) => f.g.dispose()) }, [skirt, flaps])
+  const onTop = tet ? onAoDai : onKnit, sleeve = tet ? RED : BLACK, matt = tet ? 0.55 : 0.95
   const hose = useRef<THREE.Mesh>(null)
   const rings = useRef<THREE.Group>(null)
   const steam = useRef<THREE.Group>(null)
@@ -352,7 +358,7 @@ export function Character({ layout, still }: { layout: Layout; still: boolean })
   useEffect(() => () => texture.dispose(), [texture])
 
   const st = useRef({
-    run: -1, t: 0, walk: 0, mount: 0, perch: null as Action | null, bend: 0, from: new THREE.Vector3(), floor: PODIUM.h, yaw: 0, hit: 0, faceKey: '', blink: 2, prop: null as Prop | null, propK: 0, idleFor: 0,
+    run: -1, t: 0, walk: 0, mount: 0, perch: null as Action | null, bend: 0, back: 0, from: new THREE.Vector3(), floor: PODIUM.h, yaw: 0, hit: 0, faceKey: '', blink: 2, prop: null as Prop | null, propK: 0, idleFor: 0,
     l: new THREE.Vector3(0.42, 0.02, 0.1), r: new THREE.Vector3(-0.42, 0.02, 0.1),
     head: new THREE.Vector3(), lean: new THREE.Vector3(), drop: 0, at: new THREE.Vector3(), rot: new THREE.Euler(),
   })
@@ -452,8 +458,18 @@ export function Character({ layout, still }: { layout: Layout; still: boolean })
       legL.current.rotation.x = damp(legL.current.rotation.x, legs - swing, 20, dt)
       legR.current.rotation.x = damp(legR.current.rotation.x, legs + swing - p.stomp * 0.35, 20, dt)
       legR.current.position.y = p.stomp * 0.09
-      const bend = Math.max(0, -Math.max(legL.current.rotation.x, legR.current.rotation.x))
-      if (Math.abs(bend - s.bend) > 0.004) { s.bend = bend; bendSkirt(skirt, bend) }
+      const a = -legL.current.rotation.x, b = -legR.current.rotation.x
+      if (tet) {
+        // The front panel rides on the leading leg, the back one on the trailing leg.
+        const front = Math.max(a, b, 0), back = Math.min(a, b)
+        if (Math.abs(front - s.bend) + Math.abs(back - s.back) > 0.004) {
+          s.bend = front; s.back = back
+          for (const f of flaps) hang(f.g, f.side, f.side > 0 ? front : back, THREE.MathUtils.clamp(back / 1.1, 0, 1))
+        }
+      } else {
+        const bend = Math.max(0, Math.min(a, b))
+        if (Math.abs(bend - s.bend) > 0.004) { s.bend = bend; bendSkirt(skirt, bend) }
+      }
       legL.current.scale.y = legR.current.scale.y = (HIP - s.drop) / HIP
     }
     if (upL.current && loL.current && upR.current && loR.current) {
@@ -536,18 +552,18 @@ export function Character({ layout, still }: { layout: Layout; still: boolean })
     >
       {[{ s: 1, ref: legL }, { s: -1, ref: legR }].map(({ s, ref }) => (
         <group key={s} position={[s * 0.15, HIP, 0]}>
-          <group ref={ref}><Leg s={s} /></group>
+          <group ref={ref}>{tet ? <AoDaiLeg s={s} /> : <Leg s={s} />}</group>
         </group>
       ))}
       <group ref={hips} position={[0, HIP, 0]}>
         <Lathe c={CREAM} r={0.9} scale={[1, 1, 0.8]} pts={[[0.001, -0.12], [0.18, -0.11], [0.25, -0.03], [0.25, 0.06], [0.001, 0.08]]} />
-        <mesh geometry={skirt} castShadow receiveShadow><Mat c={CREAM} r={0.85} side={THREE.DoubleSide} /></mesh>
+        {tet ? <Panels list={flaps} /> : <mesh geometry={skirt} castShadow receiveShadow><Mat c={CREAM} r={0.85} side={THREE.DoubleSide} /></mesh>}
         <group ref={torso}>
-          {/* Black top over a pink striped shirt */}
-          <Top />
+          {/* Everyday: black top over a pink striped shirt */}
+          {tet ? <AoDaiTop /> : <Top />}
           {/* Small gold necklace with a cross */}
-          <Tube rad={0.0065} c="#e3ab2b" m={0.75} r={0.28} pts={[onKnit(-0.09, 0.6), onKnit(-0.055, 0.54), onKnit(0, 0.475), onKnit(0.055, 0.54), onKnit(0.09, 0.6)]} />
-          <group position={onKnit(0, 0.42, 0.016)} rotation={[-0.14, 0, 0]}>
+          <Tube rad={0.0065} c="#e3ab2b" m={0.75} r={0.28} pts={[onTop(-0.09, 0.6), onTop(-0.055, 0.54), onTop(0, 0.475), onTop(0.055, 0.54), onTop(0.09, 0.6)]} />
+          <group position={onTop(0, 0.42, 0.016)} rotation={[-0.14, 0, 0]}>
             <Box a={[0.021, 0.1, 0.016]} c="#e3ab2b" m={0.75} r={0.28} rad={0.006} />
             <Box a={[0.066, 0.021, 0.016]} position={[0, 0.017, 0]} c="#e3ab2b" m={0.75} r={0.28} rad={0.006} />
           </group>
@@ -555,15 +571,15 @@ export function Character({ layout, still }: { layout: Layout; still: boolean })
 
           {([[upL, 1], [upR, -1]] as const).map(([ref, s]) => (
             <group key={s} ref={ref}>
-              <Ball s={0.105} c={BLACK} r={0.95} />
-              <Cyl a={[0.1, 0.088, UPPER]} position={[0, -UPPER / 2, 0]} c={BLACK} r={0.95} />
+              <Ball s={0.105} c={sleeve} r={matt} />
+              <Cyl a={[0.1, 0.088, UPPER]} position={[0, -UPPER / 2, 0]} c={sleeve} r={matt} />
             </group>
           ))}
           {([[loL, 1], [loR, -1]] as const).map(([ref, s]) => (
             <group key={s} ref={ref}>
-              <Ball s={0.088} c={BLACK} r={0.95} />
-              <Cyl a={[0.088, 0.084, FORE - 0.11]} position={[0, -(FORE - 0.11) / 2, 0]} c={BLACK} r={0.95} />
-              <Cuff s={s} />
+              <Ball s={0.088} c={sleeve} r={matt} />
+              <Cyl a={[0.088, 0.084, FORE - 0.11]} position={[0, -(FORE - 0.11) / 2, 0]} c={sleeve} r={matt} />
+              {tet ? <AoDaiCuff /> : <Cuff s={s} />}
               <Hand s={s} />
             </group>
           ))}

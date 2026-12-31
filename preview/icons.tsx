@@ -11,7 +11,7 @@ import { PODIUM, WIDE } from '../components/scene/items'
 
 function App() {
   const [name, setName] = useState('')
-  Object.assign(window, { names: Object.keys(ICONS), show: (n: string) => { setName(n); if (n.startsWith('thi-')) useStore.getState().play(n === 'thi-wave' ? 'wave' : 'checklist') } })
+  Object.assign(window, { names: Object.keys(ICONS), show: (n: string) => { setName(n); if (n.startsWith('thi-')) useStore.getState().play(n.startsWith('thi-wave') ? 'wave' : 'checklist') } })
   const thi = name.startsWith('thi-')
   return (
     <Canvas key={thi ? name : 'icon'} shadows="percentage" dpr={2} style={{ width: 480, height: 480 }}

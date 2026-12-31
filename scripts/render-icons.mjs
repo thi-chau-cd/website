@@ -11,7 +11,9 @@ await page.setContent('<body style="margin:0;background:transparent"><div id="ro
 await page.addScriptTag({ content: out.outputFiles[0].text })
 await page.waitForFunction(() => window.names)
 mkdirSync('public/icons', { recursive: true })
-for (const name of [...(await page.evaluate(() => window.names)), 'thi-wave', 'thi-check']) {
+for (const name of [...(await page.evaluate(() => window.names)), 'thi-wave', 'thi-check', 'thi-wave-tet', 'thi-check-tet']) {
+  // Her outfit follows the date (lib/season.ts).
+  await page.clock.setFixedTime(new Date(name.endsWith('-tet') ? '2027-02-06' : '2027-03-01'))
   await page.evaluate((n) => window.show(n), name)
   await page.waitForTimeout(name.startsWith('thi-') ? 4000 : 700)
   const shot = sharp(await page.screenshot({ omitBackground: true }))

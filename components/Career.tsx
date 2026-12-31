@@ -1,5 +1,6 @@
 'use client'
 import { cv, education, itemById, me, SITE_URL, skills, type IconName } from '@/lib/content'
+import { useTet } from '@/lib/season'
 import './career.css'
 import { ContactForm } from './ContactForm'
 
@@ -21,6 +22,7 @@ const TABS = [['skills', 'Skills'], ['experience', 'Experience'], ['method', 'Ho
 const STEPS: Record<string, IconName> = { Plan: 'clipboard', Design: 'flask', Run: 'robot', 'Sign off': 'shield' }
 
 export function Career({ demo }: { demo?: boolean }) {
+  const tet = useTet()
   const method = itemById.checklist
   return (
     <div className="career">
@@ -48,7 +50,7 @@ export function Career({ demo }: { demo?: boolean }) {
                 {!demo && <button onClick={() => print()}>Print or save as PDF</button>}
               </p>
             </div>
-            <img className="thi" src="/icons/thi-wave.webp" alt="Thi as a cartoon character with long hair and glasses, waving" />
+            <img className="thi" src={tet ? '/icons/thi-wave-tet.webp' : '/icons/thi-wave.webp'} alt="Thi as a cartoon character with long hair and glasses, waving" />
           </header>
 
           <section id="skills">
@@ -94,7 +96,7 @@ export function Career({ demo }: { demo?: boolean }) {
             <div className="write">
               <div>
                 <p>Hiring for a team that cares whether it really works? Tell me about it. References are available on request.</p>
-                <img src="/icons/thi-check.webp" alt="" />
+                <img src={tet ? '/icons/thi-check-tet.webp' : '/icons/thi-check.webp'} alt="" />
               </div>
               <div><ContactForm demo={demo} /></div>
             </div>

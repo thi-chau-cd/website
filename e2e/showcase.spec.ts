@@ -88,3 +88,13 @@ test('visitors can pick the colour of the stage lights, or switch them off', asy
     await expect(page.locator('.lights [aria-pressed=true]')).toHaveCount(1)
   }
 })
+
+test('she wears the áo dài until Tết 2027 is over, then her everyday clothes', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2027-02-15T23:59:00+07:00'))
+  await page.goto('/career')
+  await expect(page.locator('img.thi')).toHaveAttribute('src', '/icons/thi-wave-tet.webp')
+  await page.clock.setFixedTime(new Date('2027-02-16T00:01:00+07:00'))
+  await page.reload()
+  await expect(page.locator('img.thi')).toHaveAttribute('src', '/icons/thi-wave.webp')
+  expect((await page.request.get('/icons/thi-wave-tet.webp')).status()).toBe(200)
+})
