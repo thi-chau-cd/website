@@ -98,3 +98,36 @@ test('she wears the áo dài until Tết 2027 is over, then her everyday clothes
   await expect(page.locator('img.thi')).toHaveAttribute('src', '/icons/thi-wave.webp')
   expect((await page.request.get('/icons/thi-wave-tet.webp')).status()).toBe(200)
 })
+
+test('the clip plays to the end, and can be paused and played again', async ({ page }) => {
+  await page.goto('/clip')
+  const bar = page.getByLabel('Position in the clip'), at = async () => +(await bar.inputValue())
+  // With reduced motion it waits on a still picture; Play starts from the beginning.
+  await expect.poll(at, { timeout: 30_000 }).toBeGreaterThan(9)
+  await page.getByRole('button', { name: 'Play', exact: true }).click()
+  await expect.poll(at).toBeLessThan(8)
+  await expect.poll(at).toBeGreaterThan(0.3)
+  await page.getByRole('button', { name: 'Pause' }).click()
+  const stopped = await at()
+  await page.waitForTimeout(600)
+  expect(await at()).toBe(stopped)
+  await bar.fill('9.5')
+  await expect(page.locator('#bubble[data-on=true]')).toContainText('Whoa', { timeout: 15_000 })
+  await bar.fill('18.5')
+  await page.getByRole('button', { name: 'Play', exact: true }).click()
+  await page.getByRole('button', { name: 'Play again' }).click({ timeout: 20_000 })
+  await expect.poll(at).toBeLessThan(10)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+})
+
+test('clip.<domain> opens the clip, and the video can be downloaded', async ({ request }) => {
+  expect(await (await request.get('/', { headers: { host: 'clip.example.com' } })).text()).toContain('Jumping into 2027')
+  expect((await request.head('/clip.mp4')).headers()['content-type']).toBe('video/mp4')
+})
+
+test('the clip starts by itself when motion is welcome', async ({ browser, baseURL }) => {
+  const page = await browser.newPage({ baseURL, reducedMotion: 'no-preference' })
+  await page.goto('/clip')
+  await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible({ timeout: 30_000 })
+  await page.close()
+})

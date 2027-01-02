@@ -1,22 +1,13 @@
 'use client'
-import { Component, lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { CAREER_URL, items, itemById, jobs, lines, me, type Item } from '@/lib/content'
 import { allTested, LIGHTS, useStore } from '@/lib/store'
 import { ContactForm } from './ContactForm'
+import { Guard } from './Guard'
 
 const Scene = lazy(() => import('./scene/Scene'))
 
 const LIGHT_NAMES = { white: 'White lights', blue: 'Blue lights', yellow: 'Yellow lights', rainbow: 'Rainbow lights', off: 'Lights off' }
-
-class Guard extends Component<{ children: ReactNode }, { bad: boolean }> {
-  state = { bad: false }
-  static getDerivedStateFromError() { return { bad: true } }
-  render() {
-    return this.state.bad
-      ? <p className="nogl">This browser could not draw the 3D scene. Everything is still here: use the list below.</p>
-      : this.props.children
-  }
-}
 
 const Cross = () => <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M4 4l12 12M16 4L4 16" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" /></svg>
 
@@ -152,7 +143,7 @@ export function Showcase({ demo }: { demo?: boolean }) {
     <main className={`show ${selected && !leaving ? 'has-panel' : ''}`}>
       <div className="stage">
         {mounted && <Bubble />}
-        <Guard>{mounted && <Suspense fallback={null}><Scene still={still} onReady={() => setReady(true)} /></Suspense>}</Guard>
+        <Guard instead="This browser could not draw the 3D scene. Everything is still here: use the list below.">{mounted && <Suspense fallback={null}><Scene still={still} onReady={() => setReady(true)} /></Suspense>}</Guard>
       </div>
       {!ready && <p className="loading">Setting up the stage…</p>}
 

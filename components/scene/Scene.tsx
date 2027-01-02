@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { allTested, useStore } from '@/lib/store'
 import { Character } from './Character'
+import { Cloud } from './Cloud'
 import { actor, Items, PODIUM, TALL, WIDE, type Layout } from './items'
 import { Cyl, damp, Lathe, Mat, textGeo, Tone, type Mix, type V3 } from './kit'
 import { ParLight } from './ParLight'
@@ -55,11 +56,7 @@ function Clouds({ tall, still }: { tall: boolean; still: boolean }) {
   return (
     <group ref={g} position={[0, 0, -5]}>
       {CLOUDS.map(([x, y, s], i) => (
-        <group key={i} position={[tall ? x * 0.42 : x, tall ? y * 1.15 : y, 0]} scale={tall ? s * 0.75 : s}>
-          {([[0, 0.12, 0.62], [-0.62, -0.08, 0.44], [0.62, -0.06, 0.48], [-1.05, -0.2, 0.28], [1.08, -0.2, 0.3]] as V3[]).map(([a, b, r]) => (
-            <mesh key={a} position={[a, b, 0]} scale={[r, r * 0.86, r * 0.6]}><sphereGeometry args={[1, 28, 20]} /><meshStandardMaterial color="#fff7dc" roughness={1} emissive="#fff4d2" emissiveIntensity={0.3} /></mesh>
-          ))}
-        </group>
+        <Cloud key={i} position={[tall ? x * 0.42 : x, tall ? y * 1.15 : y, 0]} scale={tall ? s * 0.75 : s} />
       ))}
     </group>
   )

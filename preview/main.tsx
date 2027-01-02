@@ -5,18 +5,19 @@ import '../app/globals.css'
 import { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { Career } from '../components/Career'
+import { Clip } from '../components/Clip'
 import { Showcase } from '../components/Showcase'
 
-// The preview is one file, so the two pages share it: #home is the stage, anything else is the career page.
-const isHome = () => ['', '#', '#home'].includes(location.hash)
+// The preview is one file, so the pages share it: #home is the stage, #clip the clip, anything else is the career page.
+const where = () => (['', '#', '#home'].includes(location.hash) ? 'home' : location.hash === '#clip' ? 'clip' : 'career')
 function App() {
-  const [home, setHome] = useState(isHome)
+  const [page, setPage] = useState(where)
   useEffect(() => {
-    const f = () => setHome(isHome())
+    const f = () => setPage(where())
     addEventListener('hashchange', f)
     return () => removeEventListener('hashchange', f)
   }, [])
-  useEffect(() => { if (!home) (location.hash === '#career' ? null : document.querySelector(location.hash))?.scrollIntoView() ?? scrollTo(0, 0) }, [home])
-  return home ? <Showcase demo /> : <Career demo />
+  useEffect(() => { if (page === 'career') (location.hash === '#career' ? null : document.querySelector(location.hash))?.scrollIntoView() ?? scrollTo(0, 0) }, [page])
+  return page === 'home' ? <Showcase demo /> : page === 'clip' ? <Clip demo /> : <Career demo />
 }
 createRoot(document.getElementById('root')!).render(<App />)

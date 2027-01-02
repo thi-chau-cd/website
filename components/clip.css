@@ -1,0 +1,12 @@
+.show .player { display: flex; align-items: center; justify-content: center; gap: 16px; padding-inline: 24px; padding-bottom: max(24px, env(safe-area-inset-bottom)); font-weight: 600; font-size: 15px; }
+.player button, .player a { flex: none; display: grid; place-items: center; min-height: 48px; padding: 0 22px; border: 2px solid var(--ink); border-radius: 24px; font-weight: 600; white-space: nowrap; text-decoration: none; }
+.player button { min-width: 124px; background: var(--ink); color: var(--cream); }
+.player a { background: var(--cream); }
+.player button:hover, .player a:hover { background: var(--pink); border-color: var(--pink); color: var(--cream); }
+.player button:disabled { opacity: .5; }
+.player input { flex: 0 1 420px; height: 44px; margin: 0; padding: 0; border: 0; background: none; accent-color: var(--pink); cursor: pointer; }
+@media (max-width: 819px) {
+  .show.clip-page header nav { flex-direction: row; gap: 14px; }
+  .show .player { flex-wrap: wrap; gap: 8px 12px; padding-inline: 16px; }
+  .player input { flex: 1 0 100%; order: -1; }
+}

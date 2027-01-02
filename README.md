@@ -42,6 +42,12 @@ The 3D icons are drawn from `components/scene/icons.tsx`. After changing one, ru
 
 Until the end of 15 February 2027 (the tenth day of Tết) she wears an áo dài. The date is in `lib/season.ts`; the outfit is in `components/scene/AoDai.tsx`.
 
+## The clip
+
+`/clip` is a 19 second 3D clip: 2024 to 2025, 2025 to 2026, then a narrow escape on the way to 2027. The moves are in `components/scene/clipMoves.ts`. With your own domain, add `clip.yourdomain.com` in Netlify the same way as the career subdomain and it opens the clip.
+
+`public/clip.mp4` is the same clip as a video. After changing the moves, film it again with `node scripts/render-clip.mjs` (needs ffmpeg, takes a few minutes).
+
 ## Read your messages
 
 ```bash

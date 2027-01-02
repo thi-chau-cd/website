@@ -18,7 +18,7 @@ const SHOULDER = { l: new THREE.Vector3(0.27, 0.56, 0), r: new THREE.Vector3(-0.
 const DOWN = new THREE.Vector3(0, -1, 0)
 
 type Prop = 'laptop' | 'spray' | 'megaphone' | 'clipboard' | 'shield' | 'book' | 'coffee' | 'steth'
-type Pose = {
+export type Pose = {
   l: V3; r: V3            // hand targets, in torso space (r = her right, screen left)
   head: V3                // pitch, yaw, roll
   lean: V3
@@ -29,6 +29,18 @@ type Pose = {
   face: Partial<Face>
   prop: Prop | null
   at?: V3; rot?: V3       // where the prop sits, in torso space
+}
+
+/** A frame of scripted movement, for the clip: it replaces the store and the walking around. */
+export type Drive = {
+  pose: Pose
+  hips: V3                // in the world
+  yaw: number; pitch: number; roll: number
+  legs: [number, number]  // left and right, forward from the hip
+  squash: number
+  grabL: V3 | null; grabR: V3 | null // points in the world her hands hold on to
+  holdL: number; holdR: number       // how firmly, 0..1
+  say: boolean
 }
 
 const S = Math.sin
@@ -116,12 +128,16 @@ function station(a: Action, selected: ItemId | null, L: Layout): { p: [number, n
 }
 
 const E = new THREE.Vector3(), D = new THREE.Vector3(), P = new THREE.Vector3()
-function arm(sh: THREE.Vector3, hand: THREE.Vector3, side: number, up: THREE.Group, low: THREE.Group) {
+function arm(sh: THREE.Vector3, hand: THREE.Vector3, side: number, up: THREE.Group, low: THREE.Group, reach = false) {
   D.subVectors(hand, sh)
-  const d = THREE.MathUtils.clamp(D.length(), 0.08, UPPER + FORE - 0.002)
+  const stretch = reach ? THREE.MathUtils.clamp(D.length() / (UPPER + FORE - 0.002), 1, 2) : 1
+  const d = THREE.MathUtils.clamp(D.length(), 0.08, (UPPER + FORE - 0.002) * stretch)
   D.normalize()
-  const a = (UPPER * UPPER - FORE * FORE + d * d) / (2 * d)
-  const h = Math.sqrt(Math.max(UPPER * UPPER - a * a, 0))
+  // Holding on to something out of reach stretches the arm a little, as cartoons do.
+  up.scale.y = low.scale.y = stretch
+  low.children[low.children.length - 1].scale.y = 1 / stretch
+  const a = (UPPER * UPPER - FORE * FORE) * stretch * stretch / (2 * d) + d / 2
+  const h = Math.sqrt(Math.max((UPPER * stretch) ** 2 - a * a, 0))
   P.set(side, -0.75, -0.35).addScaledVector(D, -P.dot(D)).normalize()
   E.copy(sh).addScaledVector(D, a).addScaledVector(P, h)
   up.position.copy(sh)
@@ -325,7 +341,7 @@ function BubbleAnchor({ show }: { show: { current: boolean } }) {
   return <group ref={g} position={[0.62, 2.66, 0.3]} />
 }
 
-export function Character({ layout, still }: { layout: Layout; still: boolean }) {
+export function Character({ layout, still, drive }: { layout: Layout; still: boolean; drive?: () => Drive }) {
   const root = useRef<THREE.Group>(null)
   const hips = useRef<THREE.Group>(null)
   const torso = useRef<THREE.Group>(null)
@@ -363,11 +379,60 @@ export function Character({ layout, still }: { layout: Layout; still: boolean })
     head: new THREE.Vector3(), lean: new THREE.Vector3(), drop: 0, at: new THREE.Vector3(), rot: new THREE.Euler(),
   })
 
+  /** Hangs the clothes on her legs. */
+  const dress = () => {
+    const s = st.current, a = -legL.current!.rotation.x, b = -legR.current!.rotation.x
+    if (tet) {
+      // The front panel rides on the leading leg, the back one on the trailing leg.
+      const front = Math.max(a, b, 0), back = Math.min(a, b)
+      if (Math.abs(front - s.bend) + Math.abs(back - s.back) > 0.004) {
+        s.bend = front; s.back = back
+        for (const f of flaps) hang(f.g, f.side, f.side > 0 ? front : back, THREE.MathUtils.clamp(back / 1.1, 0, 1))
+      }
+    } else {
+      const bend = Math.max(0, Math.min(a, b))
+      if (Math.abs(bend - s.bend) > 0.004) { s.bend = bend; bendSkirt(skirt, bend) }
+    }
+  }
+  /** Redraws the face only when something visible changed. */
+  const look = (f: Face) => {
+    f.size = Math.round(f.size * 12) / 12
+    f.lookX = Math.round(f.lookX * 6) / 6
+    f.lookY = Math.round(f.lookY * 6) / 6
+    const key = JSON.stringify(f)
+    if (key !== st.current.faceKey) { st.current.faceKey = key; drawFace(ctx, f); texture.needsUpdate = true }
+  }
+  /** Puts her exactly where the script says. */
+  const follow = ({ pose: p, ...d }: Drive) => {
+    const o = root.current!, s = st.current, lift = HIP - p.drop
+    speaking.current = d.say
+    o.scale.set(1 / Math.sqrt(d.squash), d.squash, 1 / Math.sqrt(d.squash))
+    o.rotation.set(d.pitch, d.yaw, d.roll, 'ZYX')
+    // Turn around the hips, not the feet.
+    P.set(0, lift * d.squash, 0).applyEuler(o.rotation)
+    o.position.set(...d.hips).sub(P)
+    hips.current!.position.y = lift
+    torso.current!.rotation.set(...p.lean)
+    head.current!.rotation.set(...p.head)
+    legL.current!.rotation.x = -d.legs[0]; legR.current!.rotation.x = -d.legs[1]
+    for (const l of [legL, legR]) { l.current!.parent!.position.y = lift; l.current!.scale.y = lift / HIP }
+    dress()
+    o.updateWorldMatrix(true, true)
+    for (const [hand, rest, grab, hold] of [[s.l, p.l, d.grabL, d.holdL], [s.r, p.r, d.grabR, d.holdR]] as const) {
+      hand.set(...rest)
+      if (grab && hold) hand.lerp(torso.current!.worldToLocal(E.set(...grab)), hold)
+    }
+    arm(SHOULDER.l, s.l, 1, upL.current!, loL.current!, d.holdL > 0)
+    arm(SHOULDER.r, s.r, -1, upR.current!, loR.current!, d.holdR > 0)
+    look({ ...calm, ...p.face })
+  }
+
   useFrame(({ pointer }, raw) => {
     const dt = Math.min(raw, 0.05)
     const s = st.current
     const g = useStore.getState()
     if (!root.current || !torso.current || !head.current || !hips.current) return
+    if (drive) { follow(drive()); return }
     if (g.run !== s.run) { s.run = g.run; s.t = 0 }
 
     /* Walk to the spot first, then act. */
@@ -449,8 +514,8 @@ export function Character({ layout, still }: { layout: Layout; still: boolean })
     hips.current.position.y = HIP - s.drop + p.hop
     torso.current.rotation.set(s.lean.x, s.lean.y, s.lean.z)
     torso.current.scale.set(1, 1 + breathe, 1 + breathe)
-    const follow = g.action === 'idle' && !walking && !still ? 1 : 0
-    head.current.rotation.set(s.head.x - pointer.y * 0.12 * follow, s.head.y + pointer.x * 0.35 * follow, s.head.z)
+    const gaze = g.action === 'idle' && !walking && !still ? 1 : 0
+    head.current.rotation.set(s.head.x - pointer.y * 0.12 * gaze, s.head.y + pointer.x * 0.35 * gaze, s.head.z)
 
     const legs = p.legs ? -p.legs * s.mount : 0
     const swing = walking ? S(s.walk) * 0.55 : 0
@@ -458,18 +523,7 @@ export function Character({ layout, still }: { layout: Layout; still: boolean })
       legL.current.rotation.x = damp(legL.current.rotation.x, legs - swing, 20, dt)
       legR.current.rotation.x = damp(legR.current.rotation.x, legs + swing - p.stomp * 0.35, 20, dt)
       legR.current.position.y = p.stomp * 0.09
-      const a = -legL.current.rotation.x, b = -legR.current.rotation.x
-      if (tet) {
-        // The front panel rides on the leading leg, the back one on the trailing leg.
-        const front = Math.max(a, b, 0), back = Math.min(a, b)
-        if (Math.abs(front - s.bend) + Math.abs(back - s.back) > 0.004) {
-          s.bend = front; s.back = back
-          for (const f of flaps) hang(f.g, f.side, f.side > 0 ? front : back, THREE.MathUtils.clamp(back / 1.1, 0, 1))
-        }
-      } else {
-        const bend = Math.max(0, Math.min(a, b))
-        if (Math.abs(bend - s.bend) > 0.004) { s.bend = bend; bendSkirt(skirt, bend) }
-      }
+      dress()
       legL.current.scale.y = legR.current.scale.y = (HIP - s.drop) / HIP
     }
     if (upL.current && loL.current && upR.current && loR.current) {
@@ -528,17 +582,13 @@ export function Character({ layout, still }: { layout: Layout; still: boolean })
       })
     }
 
-    /* Face: redraw only when something visible changed */
+    /* Face */
     s.blink -= dt
     if (s.blink < -0.13) s.blink = 2 + Math.random() * 3
     const f: Face = { ...calm, ...p.face }
     if (s.blink < 0 && !still) f.open = Math.min(f.open, 0)
-    if (follow) { f.lookX = pointer.x; f.lookY = pointer.y * 0.7 }
-    f.size = Math.round(f.size * 12) / 12
-    f.lookX = Math.round(f.lookX * 6) / 6
-    f.lookY = Math.round(f.lookY * 6) / 6
-    const key = JSON.stringify(f)
-    if (key !== s.faceKey) { s.faceKey = key; drawFace(ctx, f); texture.needsUpdate = true }
+    if (gaze) { f.lookX = pointer.x; f.lookY = pointer.y * 0.7 }
+    look(f)
   })
 
   const hold = (n: Prop | 'pencil') => (g: THREE.Group | null) => { props.current[n] = g }
@@ -546,8 +596,8 @@ export function Character({ layout, still }: { layout: Layout; still: boolean })
   return (
     <group
       ref={root} position={[layout.podium[0], PODIUM.h, layout.podium[1]]} scale={actor.k}
-      onClick={(e) => { e.stopPropagation(); const s = useStore.getState(); if (s.selected) s.select(null); s.playRandom() }}
-      onPointerOver={(e) => { e.stopPropagation(); document.body.style.cursor = 'pointer' }}
+      onClick={(e) => { e.stopPropagation(); if (drive) return; const s = useStore.getState(); if (s.selected) s.select(null); s.playRandom() }}
+      onPointerOver={(e) => { e.stopPropagation(); if (!drive) document.body.style.cursor = 'pointer' }}
       onPointerOut={() => { document.body.style.cursor = '' }}
     >
       {[{ s: 1, ref: legL }, { s: -1, ref: legR }].map(({ s, ref }) => (
