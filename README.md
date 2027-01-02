@@ -48,7 +48,7 @@ Until the end of 15 February 2027 (the tenth day of Tết) she wears an áo dài
 
 The music is an original piece, written out note by note in `scripts/make-music.mjs`, so you are free to publish it. `node scripts/make-music.mjs` makes `public/clip.mp3`.
 
-`public/clip.mp4` is the same clip as an upright video for phones. After changing the story, film it again with `node scripts/render-clip.mjs`. Both scripts need ffmpeg, and filming takes a while.
+`public/clip.mp4` is the same clip as a video. After changing the story, film it again with `node scripts/render-clip.mjs`. Both scripts need ffmpeg, and filming takes a while.
 
 ## Read your messages
 

@@ -39,6 +39,7 @@ export type Drive = {
   yaw: number; pitch: number; roll: number
   legs: [number, number]  // left and right, forward from the hip
   squash: number
+  size: number
   grabL: V3 | null; grabR: V3 | null // points in the world her hands hold on to
   holdL: number; holdR: number       // how firmly, 0..1
 }
@@ -411,10 +412,10 @@ export function Character({ layout, still, drive, gym = false }: { layout: Layou
   /** Puts her exactly where the script says. */
   const follow = ({ pose: p, ...d }: Drive) => {
     const o = root.current!, s = st.current, lift = HIP - p.drop
-    o.scale.set(1 / Math.sqrt(d.squash), d.squash, 1 / Math.sqrt(d.squash))
+    o.scale.set(1 / Math.sqrt(d.squash), d.squash, 1 / Math.sqrt(d.squash)).multiplyScalar(d.size)
     o.rotation.set(d.pitch, d.yaw, d.roll, 'ZYX')
     // Turn around the hips, not the feet.
-    P.set(0, lift * d.squash, 0).applyEuler(o.rotation)
+    P.set(0, lift * d.squash * d.size, 0).applyEuler(o.rotation)
     o.position.set(...d.hips).sub(P)
     hips.current!.position.y = lift
     torso.current!.rotation.set(...p.lean)

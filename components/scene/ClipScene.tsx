@@ -103,7 +103,7 @@ function Bugs({ reel }: { reel: RefObject<Reel> }) {
     c.position.set(p[0], p[1] + 0.16, p[2])
     c.rotation.set(0, Math.PI / 2, turn, 'ZYX')
   }))
-  return <group ref={g}>{['#d6338a', '#ef6a4a', '#2f86ff'].map((c) => <group key={c} scale={2}><Bug color={c} /></group>)}</group>
+  return <group ref={g}>{['#d6338a', '#ef6a4a', '#2f86ff'].map((c) => <group key={c} scale={1.7}><Bug color={c} /></group>)}</group>
 }
 
 const SKY: [number, number, number, number][] = [[-3.5, 3.6, -5, 0.8], [2.2, 4.6, -6, 0.7], [6, 3.7, -5, 0.6], [9.6, 5.2, -6, 0.85], [15.5, 4.6, -5, 0.8], [16, 0.4, -6, 0.7]]

@@ -14,10 +14,12 @@ export const YEARS = [
 ]
 /** When her hand catches the ledge, in the dark. */
 const CATCH = 25.4 * BEAT
-const HIP = 0.6
+/** Her size in the clip, next to the mountains. */
+export const SMALL = 0.82
+const HIP = 0.6 * SMALL
 const last = YEARS[3], EDGE = last.x - last.w / 2
 /** Where her left and right hands hold the ledge. */
-const GRIP_L: V3 = [EDGE + 0.1, last.top + 0.06, -0.28], GRIP_R: V3 = [EDGE + 0.1, last.top + 0.06, 0.36]
+const GRIP_L: V3 = [EDGE + 0.1, last.top + 0.05, -0.28 * SMALL], GRIP_R: V3 = [EDGE + 0.1, last.top + 0.05, 0.36 * SMALL]
 
 const { smoothstep, lerp } = THREE.MathUtils
 type Key = [time: number, value: number]
@@ -36,7 +38,7 @@ const bump = (t: number, a: number, b: number) => (t <= a || t >= b ? 0 : Math.s
 function hang(t: number) {
   const s = Math.max(t - CATCH, 0)
   const a = -0.08 - 0.3 * Math.exp(-0.75 * s) * Math.cos(4.3 * s) + 0.045 * Math.sin(3.1 * s) * Math.min(s, 1)
-  const x = -0.6, y = -1.78
+  const x = -0.6 * SMALL, y = -1.78 * SMALL
   return { x: GRIP_L[0] + x * Math.cos(a) - y * Math.sin(a), y: GRIP_L[1] + x * Math.sin(a) + y * Math.cos(a), a }
 }
 /* Jumps, in beats: take-off, landing, from, to, height of the arc */
@@ -89,7 +91,7 @@ const S = Math.sin
 export function moves(t: number): Drive {
   const b = t / BEAT
   const pose: Pose = { l: REST_L, r: REST_R, head: [0, 0, 0], lean: [0, 0, 0], drop: 0, hop: 0, stomp: 0, face: {}, prop: null }
-  const d: Drive = { pose, hips: [0, HIP, 0], yaw: 0.5, pitch: 0, roll: 0, legs: [0, 0], squash: 1, grabL: null, grabR: null, holdL: 0, holdR: 0 }
+  const d: Drive = { pose, hips: [0, HIP, 0], yaw: 0.5, pitch: 0, roll: 0, legs: [0, 0], squash: 1, size: SMALL, grabL: null, grabR: null, holdL: 0, holdR: 0 }
 
   const i = Math.max(LOOKS.findLastIndex(([k]) => k <= b), 0), ease = smoothstep(b, LOOKS[i][0], LOOKS[i][0] + 0.35)
   const turn = mix(LOOKS[Math.max(i - 1, 0)][2] ?? [0, 0, 0], LOOKS[i][2] ?? [0, 0, 0], ease)
@@ -131,7 +133,7 @@ export function moves(t: number): Drive {
       // A few small steps to the very edge, to look down before the long jump
       const step = n === 2 ? smoothstep(b, 11.7, 12.6) : 0, pace = n === 2 ? S(t * 12) * 0.35 * bump(b, 11.7, 12.6) : 0
       pose.drop = 0.17 * wind + 0.15 * thud
-      d.hips = [x + 0.45 * step, y - pose.drop, 0]
+      d.hips = [x + 0.45 * step, y - pose.drop * SMALL, 0]
       d.legs = [pace, -pace]
       d.squash = 1 - 0.07 * thud - 0.03 * wind
       d.pitch = 0.18 * wind
@@ -148,10 +150,10 @@ export function moves(t: number): Drive {
 
   /* Hanging by one hand, then the climb. `c` counts seconds since the catch. */
   const c = t - CATCH, h = hang(t)
-  const E = (x: number) => EDGE + x, T = (y: number) => last.top + y
+  const E = (x: number) => EDGE + x * SMALL, T = (y: number) => last.top + y * SMALL
   const go = smoothstep(c, 3, 3.4)
-  const x = at(c, [[3.4, E(-0.66)], [4.1, E(-0.74)], [4.5, E(-0.74)], [5.2, E(-0.56)], [5.8, E(0.1)], [6.9, E(1.05)], [7.5, E(1.35)]])
-  const y = at(c, [[3.4, T(-1.4)], [4.1, T(-0.95)], [4.5, T(-1.2)], [5.2, T(-0.3)], [5.8, T(0.4)], [6.9, T(0.42)], [7.5, T(HIP)]])
+  const x = at(c, [[3.4, E(-0.66)], [4.1, E(-0.74)], [4.5, E(-0.74)], [5.2, E(-0.56)], [5.8, E(0.1)], [6.9, E(1.05)], [7.5, last.x]])
+  const y = at(c, [[3.4, T(-1.4)], [4.1, T(-0.95)], [4.5, T(-1.2)], [5.2, T(-0.3)], [5.8, T(0.4)], [6.9, T(0.42)], [7.5, last.top + HIP]])
   const cheer = smoothstep(b, 38, 38.3)
   d.hips = [lerp(h.x, x, go), lerp(h.y, y, go) + Math.abs(S((b - 38) * Math.PI)) * 0.16 * cheer, 0]
   d.roll = lerp(0.45 + h.a, at(c, [[3.4, 0.12], [4.5, 0]]), go) + S(t * 9) * 0.05 * bump(c, 3.5, 5.5)
@@ -165,7 +167,7 @@ export function moves(t: number): Drive {
   const crawl = smoothstep(c, 5.6, 5.9), up = smoothstep(c, 6.9, 7.3)
   const pace = (side: number): V3 => {
     const a = S(t * 7) * side
-    return [d.hips[0] + 0.86 + a * 0.16, last.top + 0.06 + Math.max(0, Math.cos(t * 7) * side) * 0.09, side * -0.3]
+    return [d.hips[0] + (0.86 + a * 0.16) * SMALL, last.top + 0.05 + Math.max(0, Math.cos(t * 7) * side) * 0.09, side * -0.3 * SMALL]
   }
   d.grabL = mix(GRIP_L, pace(1), crawl); d.holdL = 1 - up
   d.grabR = mix(GRIP_R, pace(-1), crawl); d.holdR = smoothstep(c, 2.95, 3.35) * (1 - up)
@@ -195,14 +197,14 @@ export function bugAt(i: number, t: number) {
 
 /** Where the camera looks, and the least width and height it shows. Every entry is a cut. */
 type Shot = { x: number; y: number; w: number; h: number }
-const wide = (a: number, c: number): Shot => ({ x: (YEARS[a].x + YEARS[c].x) / 2, y: (YEARS[a].top + YEARS[c].top) / 2 + 0.55, w: YEARS[c].x - YEARS[a].x + 2.9, h: 5.4 })
-const close = (n: number, dx = 0, w = 2.05): Shot => ({ x: stand(n)[0] + dx, y: stand(n)[1] + 1.3, w, h: 2.4 })
+const wide = (a: number, c: number): Shot => ({ x: (YEARS[a].x + YEARS[c].x) / 2, y: (YEARS[a].top + YEARS[c].top) / 2 + 0.55, w: YEARS[c].x - YEARS[a].x + 2.9, h: 6.3 })
+const close = (n: number, dx = 0, w = 1.95): Shot => ({ x: stand(n)[0] + dx, y: stand(n)[1] + 1.02, w, h: w * 1.6 })
 const CUTS: [number, (b: number) => Shot][] = [
   [0, () => wide(0, 1)], [2.25, () => close(1)], [4, () => wide(1, 2)], [6, () => close(1)], [8, () => wide(1, 2)], [9.75, () => close(2)],
-  [11.5, () => wide(2, 3)], [13, (b) => close(2, 0.45, 2.1 - 0.16 * (b - 13))], [14.5, () => wide(2, 3)], [18.4, () => close(2, 0.45)], [22, () => wide(2, 3)],
-  [24, (b) => { const [x, y] = moves(b * BEAT).hips; return { x: x - 0.1, y: y + 1.05, w: 2.4, h: 2.9 } }],
+  [11.5, () => wide(2, 3)], [13, (b) => close(2, 0.45, 2 - 0.14 * (b - 13))], [14.5, () => wide(2, 3)], [18.4, () => close(2, 0.45)], [22, () => wide(2, 3)],
+  [24, (b) => { const [x, y] = moves(b * BEAT).hips; return { x: x - 0.1, y: y + 0.85, w: 2.3, h: 3.1 } }],
   [26, (b) => ({ x: lerp(10.75, 11.1, smoothstep(b, 31, 33)), y: lerp(1.35, 2.75, smoothstep(b, 29.5, 32.5)), w: 4.3, h: 4.5 })],
-  [34.4, () => ({ ...close(3, 0, 2.5), h: 2.9 })], [38, (b) => ({ x: last.x, y: last.top + 1.1, w: 4.6 + (b - 38) * 0.25, h: 5 + (b - 38) * 0.25 })],
+  [34.4, () => ({ ...close(3, 0, 2.3), h: 3.1 })], [38, (b) => ({ x: last.x, y: last.top + 0.85, w: 4.6 + (b - 38) * 0.25, h: 5.2 + (b - 38) * 0.25 })],
 ]
 export const shot = (t: number) => { const b = t / BEAT; return CUTS.findLast(([k]) => k <= b)![1](b) }
 
