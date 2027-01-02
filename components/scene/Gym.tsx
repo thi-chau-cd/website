@@ -3,10 +3,10 @@ import { useMemo } from 'react'
 import * as THREE from 'three'
 import { bodyOutline, bodyRadius } from './AoDai'
 import { SKIN } from './head'
-import { Lathe, Mat, Torus, Tube, type V3 } from './kit'
+import { Ball, Lathe, Mat, Torus, Tube, type V3 } from './kit'
 
-/* Her training clothes for the clip: a violet sports bra and high black leggings. */
-const VIOLET = '#9450e0', BAND = '#7a3bc4'
+/* Her training clothes for the clip: a black sports bra and high black leggings with a violet side stripe. */
+const VIOLET = '#9450e0', BRA = '#232228', BAND = '#45434e'
 export const LEGGING = '#26252b'
 const WAIST = 0.155, HEM = 0.265
 
@@ -45,14 +45,33 @@ export function GymTop() {
   return (
     <group scale={[1, 1, 0.82]}>
       <mesh geometry={body} castShadow receiveShadow><Mat c={SKIN} r={0.7} /></mesh>
-      <mesh geometry={bra} castShadow receiveShadow><Mat c={VIOLET} r={0.75} side={THREE.DoubleSide} /></mesh>
+      <mesh geometry={bra} castShadow receiveShadow><Mat c={BRA} r={0.75} side={THREE.DoubleSide} /></mesh>
       <Tube rad={0.0075} c={BAND} r={0.75} pts={rim} />
       <Torus a={[bodyRadius(HEM) + 0.01, 0.013]} position={[0, HEM, 0]} rotation={[Math.PI / 2, 0, 0]} scale={[1, 1, 1.9]} c={BAND} r={0.75} />
-      {straps.map((p, i) => <Tube key={i} rad={0.021} c={VIOLET} r={0.75} pts={p} />)}
+      {straps.map((p, i) => <Tube key={i} rad={0.021} c={BRA} r={0.75} pts={p} />)}
       {/* High waist of the leggings */}
       <Lathe c={LEGGING} r={0.8} side={THREE.DoubleSide} pts={waist} />
       <Torus a={[bodyRadius(WAIST) + 0.008, 0.012]} position={[0, WAIST - 0.012, 0]} rotation={[Math.PI / 2, 0, 0]} scale={[1, 1, 2]} c={LEGGING} r={0.8} />
     </group>
+  )
+}
+/** Toned arms: a round shoulder, a little biceps and triceps, and a forearm that narrows to the wrist. */
+export function GymUpperArm() {
+  return (
+    <>
+      <Ball s={[0.112, 0.108, 0.11]} position={[0, -0.01, 0]} c={SKIN} r={0.7} />
+      <Lathe c={SKIN} r={0.7} pts={[[0.064, -0.355], [0.068, -0.325], [0.088, -0.275], [0.106, -0.225], [0.108, -0.19], [0.094, -0.145], [0.08, -0.11], [0.088, -0.07], [0.09, 0]]} />
+      <Ball s={[0.068, 0.088, 0.064]} position={[0, -0.205, 0.062]} c={SKIN} r={0.7} />
+      <Ball s={[0.056, 0.1, 0.05]} position={[0, -0.18, -0.052]} c={SKIN} r={0.7} />
+    </>
+  )
+}
+export function GymForearm() {
+  return (
+    <>
+      <Ball s={0.067} c={SKIN} r={0.7} />
+      <Lathe c={SKIN} r={0.7} pts={[[0.046, -0.34], [0.052, -0.28], [0.068, -0.2], [0.089, -0.115], [0.086, -0.07], [0.066, 0]]} />
+    </>
   )
 }
 export function GymLeg({ s }: { s: number }) {

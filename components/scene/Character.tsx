@@ -6,7 +6,7 @@ import { lines, type Action, type ItemId } from '@/lib/content'
 import { isTet } from '@/lib/season'
 import { useStore } from '@/lib/store'
 import { AoDaiCuff, AoDaiLeg, AoDaiTop, hang, onAoDai, Panels, panels, RED } from './AoDai'
-import { GymLeg, GymTop, LEGGING } from './Gym'
+import { GymForearm, GymLeg, GymTop, GymUpperArm, LEGGING } from './Gym'
 import { calm, drawFace, Head, SKIN, type Face } from './head'
 import { actor, chair, HELD, PODIUM, route, seat, SIZE, type Layout, type Spot } from './items'
 import { Ball, Box, Cyl, damp, Lathe, Torus, Mat, Tube, type V3 } from './kit'
@@ -362,8 +362,7 @@ export function Character({ layout, still, drive, gym = false }: { layout: Layou
   const skirt = useMemo(skirtGeo, [])
   const flaps = useMemo(panels, [])
   useEffect(() => () => { skirt.dispose(); flaps.forEach((f) => f.g.dispose()) }, [skirt, flaps])
-  const onTop = tet || gym ? onAoDai : onKnit, sleeve = gym ? SKIN : tet ? RED : BLACK, matt = gym ? 0.7 : tet ? 0.55 : 0.95
-  const slim = gym ? 0.84 : 1
+  const onTop = tet || gym ? onAoDai : onKnit, sleeve = tet ? RED : BLACK, matt = tet ? 0.55 : 0.95
   const hose = useRef<THREE.Mesh>(null)
   const rings = useRef<THREE.Group>(null)
   const steam = useRef<THREE.Group>(null)
@@ -629,20 +628,18 @@ export function Character({ layout, still, drive, gym = false }: { layout: Layou
 
           {([[upL, 1], [upR, -1]] as const).map(([ref, s]) => (
             <group key={s} ref={ref}>
-              <Ball s={0.105 * slim} c={sleeve} r={matt} />
-              <Cyl a={[0.1 * slim, 0.088 * slim, UPPER]} position={[0, -UPPER / 2, 0]} c={sleeve} r={matt} />
+              {gym ? <GymUpperArm /> : <><Ball s={0.105} c={sleeve} r={matt} /><Cyl a={[0.1, 0.088, UPPER]} position={[0, -UPPER / 2, 0]} c={sleeve} r={matt} /></>}
             </group>
           ))}
           {([[loL, 1], [loR, -1]] as const).map(([ref, s]) => (
             <group key={s} ref={ref}>
-              <Ball s={0.088 * slim} c={sleeve} r={matt} />
-              <Cyl a={gym ? [0.074, 0.05, FORE] : [0.088, 0.084, FORE - 0.11]} position={[0, -(gym ? FORE : FORE - 0.11) / 2, 0]} c={sleeve} r={matt} />
+              {gym ? <GymForearm /> : <><Ball s={0.088} c={sleeve} r={matt} /><Cyl a={[0.088, 0.084, FORE - 0.11]} position={[0, -(FORE - 0.11) / 2, 0]} c={sleeve} r={matt} /></>}
               {gym ? null : tet ? <AoDaiCuff /> : <Cuff s={s} />}
               <Hand s={s} />
             </group>
           ))}
 
-          <group ref={head} position={[0, 0.865, 0]}>
+          <group ref={head} position={[0, gym ? 0.8 : 0.865, 0]}>
             <group position={[0, 0.65, 0.02]}>
               <Head texture={texture} />
               <group ref={steam} visible={false}>
