@@ -6,6 +6,7 @@ import { lines, type Action, type ItemId } from '@/lib/content'
 import { isTet } from '@/lib/season'
 import { useStore } from '@/lib/store'
 import { AoDaiCuff, AoDaiLeg, AoDaiTop, hang, onAoDai, Panels, panels, RED } from './AoDai'
+import { GymLeg, GymTop, LEGGING } from './Gym'
 import { calm, drawFace, Head, SKIN, type Face } from './head'
 import { actor, chair, HELD, PODIUM, route, seat, SIZE, type Layout, type Spot } from './items'
 import { Ball, Box, Cyl, damp, Lathe, Torus, Mat, Tube, type V3 } from './kit'
@@ -163,19 +164,24 @@ function Leg({ s }: { s: number }) {
       {/* Bare leg, with cream shorts under the skirt */}
       <Lathe c={SKIN} r={0.7} pts={[[0.001, -0.42], [0.062, -0.41], [0.076, -0.36], [0.092, -0.29], [0.09, -0.23], [0.104, -0.16], [0.118, -0.06], [0.001, 0.02]]} />
       <Lathe c={CREAM} r={0.9} pts={[[0.1, -0.185], [0.122, -0.19], [0.128, -0.17], [0.132, -0.04], [0.115, 0.05], [0.001, 0.07]]} />
-      {/* Pink sneakers; the origin is on the floor under the arch */}
-      <group position={[s * 0.012, -0.6, 0.03]} rotation={[0, s * 0.2, 0]} scale={1.2}>
-        <Cyl a={[0.058, 0.052, 0.2]} position={[0, 0.2, -0.035]} c={SKIN} />
-        <Cyl a={[0.077, 0.081, 0.04]} position={[0, 0.02, 0.015]} scale={[1, 1, 1.75]} c={CREAM} />
-        <Cyl a={[0.0795, 0.0795, 0.009]} position={[0, 0.03, 0.015]} scale={[1, 1, 1.75]} c={SHOE} />
-        <Ball s={[0.071, 0.062, 0.126]} position={[0, 0.05, 0.015]} c={SHOE} r={0.7} />
-        <Ball s={[0.066, 0.075, 0.066]} position={[0, 0.082, -0.045]} c={SHOE} r={0.7} />
-        <Torus a={[0.056, 0.014]} position={[0, 0.138, -0.038]} rotation={[Math.PI / 2 + 0.12, 0, 0]} c="#ffd3e2" />
-        <Ball s={[0.057, 0.036, 0.05]} position={[0, 0.052, 0.1]} c={CREAM} r={0.6} />
-        <Ball s={[0.03, 0.05, 0.022]} position={[0, 0.142, 0.028]} rotation={[-0.35, 0, 0]} c="#ffd3e2" />
-        {[0, 1, 2].map((i) => <Tube key={i} rad={0.0065} c={CREAM} pts={[[-0.036, 0.121 - i * 0.012, 0.028 + i * 0.022], [0, 0.134 - i * 0.013, 0.036 + i * 0.023], [0.036, 0.121 - i * 0.012, 0.028 + i * 0.022]]} />)}
-        {[-1, 1].map((x) => <Tube key={x} rad={0.0075} c={CREAM} pts={[[x * 0.066, 0.062, 0.05], [x * 0.071, 0.058, 0.005], [x * 0.066, 0.1, -0.05]]} />)}
-      </group>
+      <Sneaker s={s} />
+    </group>
+  )
+}
+/** Pink sneakers; the origin is on the floor under the arch. */
+function Sneaker({ s }: { s: number }) {
+  return (
+    <group position={[s * 0.012, -0.6, 0.03]} rotation={[0, s * 0.2, 0]} scale={1.2}>
+      <Cyl a={[0.058, 0.052, 0.2]} position={[0, 0.2, -0.035]} c={SKIN} />
+      <Cyl a={[0.077, 0.081, 0.04]} position={[0, 0.02, 0.015]} scale={[1, 1, 1.75]} c={CREAM} />
+      <Cyl a={[0.0795, 0.0795, 0.009]} position={[0, 0.03, 0.015]} scale={[1, 1, 1.75]} c={SHOE} />
+      <Ball s={[0.071, 0.062, 0.126]} position={[0, 0.05, 0.015]} c={SHOE} r={0.7} />
+      <Ball s={[0.066, 0.075, 0.066]} position={[0, 0.082, -0.045]} c={SHOE} r={0.7} />
+      <Torus a={[0.056, 0.014]} position={[0, 0.138, -0.038]} rotation={[Math.PI / 2 + 0.12, 0, 0]} c="#ffd3e2" />
+      <Ball s={[0.057, 0.036, 0.05]} position={[0, 0.052, 0.1]} c={CREAM} r={0.6} />
+      <Ball s={[0.03, 0.05, 0.022]} position={[0, 0.142, 0.028]} rotation={[-0.35, 0, 0]} c="#ffd3e2" />
+      {[0, 1, 2].map((i) => <Tube key={i} rad={0.0065} c={CREAM} pts={[[-0.036, 0.121 - i * 0.012, 0.028 + i * 0.022], [0, 0.134 - i * 0.013, 0.036 + i * 0.023], [0.036, 0.121 - i * 0.012, 0.028 + i * 0.022]]} />)}
+      {[-1, 1].map((x) => <Tube key={x} rad={0.0075} c={CREAM} pts={[[x * 0.066, 0.062, 0.05], [x * 0.071, 0.058, 0.005], [x * 0.066, 0.1, -0.05]]} />)}
     </group>
   )
 }
@@ -341,7 +347,7 @@ function BubbleAnchor({ show }: { show: { current: boolean } }) {
   return <group ref={g} position={[0.62, 2.66, 0.3]} />
 }
 
-export function Character({ layout, still, drive }: { layout: Layout; still: boolean; drive?: () => Drive }) {
+export function Character({ layout, still, drive, gym = false }: { layout: Layout; still: boolean; drive?: () => Drive; gym?: boolean }) {
   const root = useRef<THREE.Group>(null)
   const hips = useRef<THREE.Group>(null)
   const torso = useRef<THREE.Group>(null)
@@ -351,11 +357,13 @@ export function Character({ layout, still, drive }: { layout: Layout; still: boo
   const loL = useRef<THREE.Group>(null), loR = useRef<THREE.Group>(null)
   const props = useRef<Partial<Record<Prop | 'pencil', THREE.Group | null>>>({})
   // Until Tết is over she wears an áo dài; after that, her everyday clothes again.
-  const tet = useMemo(isTet, [])
+  // For the clip she trains in gym clothes, whatever the date.
+  const tet = useMemo(isTet, []) && !gym
   const skirt = useMemo(skirtGeo, [])
   const flaps = useMemo(panels, [])
   useEffect(() => () => { skirt.dispose(); flaps.forEach((f) => f.g.dispose()) }, [skirt, flaps])
-  const onTop = tet ? onAoDai : onKnit, sleeve = tet ? RED : BLACK, matt = tet ? 0.55 : 0.95
+  const onTop = tet || gym ? onAoDai : onKnit, sleeve = gym ? SKIN : tet ? RED : BLACK, matt = gym ? 0.7 : tet ? 0.55 : 0.95
+  const slim = gym ? 0.84 : 1
   const hose = useRef<THREE.Mesh>(null)
   const rings = useRef<THREE.Group>(null)
   const steam = useRef<THREE.Group>(null)
@@ -602,15 +610,15 @@ export function Character({ layout, still, drive }: { layout: Layout; still: boo
     >
       {[{ s: 1, ref: legL }, { s: -1, ref: legR }].map(({ s, ref }) => (
         <group key={s} position={[s * 0.15, HIP, 0]}>
-          <group ref={ref}>{tet ? <AoDaiLeg s={s} /> : <Leg s={s} />}</group>
+          <group ref={ref}>{gym ? <><GymLeg s={s} /><Sneaker s={s} /></> : tet ? <AoDaiLeg s={s} /> : <Leg s={s} />}</group>
         </group>
       ))}
       <group ref={hips} position={[0, HIP, 0]}>
-        <Lathe c={CREAM} r={0.9} scale={[1, 1, 0.8]} pts={[[0.001, -0.12], [0.18, -0.11], [0.25, -0.03], [0.25, 0.06], [0.001, 0.08]]} />
-        {tet ? <Panels list={flaps} /> : <mesh geometry={skirt} castShadow receiveShadow><Mat c={CREAM} r={0.85} side={THREE.DoubleSide} /></mesh>}
+        <Lathe c={gym ? LEGGING : CREAM} r={0.9} scale={[1, 1, 0.8]} pts={gym ? [[0.001, -0.17], [0.1, -0.16], [0.19, -0.125], [0.245, -0.07], [0.268, -0.01], [0.27, 0.02], [0.001, 0.08]] : [[0.001, -0.12], [0.18, -0.11], [0.25, -0.03], [0.25, 0.06], [0.001, 0.08]]} />
+        {gym ? null : tet ? <Panels list={flaps} /> : <mesh geometry={skirt} castShadow receiveShadow><Mat c={CREAM} r={0.85} side={THREE.DoubleSide} /></mesh>}
         <group ref={torso}>
           {/* Everyday: black top over a pink striped shirt */}
-          {tet ? <AoDaiTop /> : <Top />}
+          {gym ? <GymTop /> : tet ? <AoDaiTop /> : <Top />}
           {/* Small gold necklace with a cross */}
           <Tube rad={0.0065} c="#e3ab2b" m={0.75} r={0.28} pts={[onTop(-0.09, 0.6), onTop(-0.055, 0.54), onTop(0, 0.475), onTop(0.055, 0.54), onTop(0.09, 0.6)]} />
           <group position={onTop(0, 0.42, 0.016)} rotation={[-0.14, 0, 0]}>
@@ -621,15 +629,15 @@ export function Character({ layout, still, drive }: { layout: Layout; still: boo
 
           {([[upL, 1], [upR, -1]] as const).map(([ref, s]) => (
             <group key={s} ref={ref}>
-              <Ball s={0.105} c={sleeve} r={matt} />
-              <Cyl a={[0.1, 0.088, UPPER]} position={[0, -UPPER / 2, 0]} c={sleeve} r={matt} />
+              <Ball s={0.105 * slim} c={sleeve} r={matt} />
+              <Cyl a={[0.1 * slim, 0.088 * slim, UPPER]} position={[0, -UPPER / 2, 0]} c={sleeve} r={matt} />
             </group>
           ))}
           {([[loL, 1], [loR, -1]] as const).map(([ref, s]) => (
             <group key={s} ref={ref}>
-              <Ball s={0.088} c={sleeve} r={matt} />
-              <Cyl a={[0.088, 0.084, FORE - 0.11]} position={[0, -(FORE - 0.11) / 2, 0]} c={sleeve} r={matt} />
-              {tet ? <AoDaiCuff /> : <Cuff s={s} />}
+              <Ball s={0.088 * slim} c={sleeve} r={matt} />
+              <Cyl a={gym ? [0.074, 0.05, FORE] : [0.088, 0.084, FORE - 0.11]} position={[0, -(gym ? FORE : FORE - 0.11) / 2, 0]} c={sleeve} r={matt} />
+              {gym ? null : tet ? <AoDaiCuff /> : <Cuff s={s} />}
               <Hand s={s} />
             </group>
           ))}

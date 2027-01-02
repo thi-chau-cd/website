@@ -5,9 +5,10 @@ import { useMemo, useRef, type RefObject } from 'react'
 import * as THREE from 'three'
 import { Character } from './Character'
 import { Cloud } from './Cloud'
+import { Mountain, SLOPE } from './Mountain'
 import { CATCH, moves, shot, YEARS } from './clipMoves'
 import { WIDE } from './items'
-import { Box, Tone, Txt, type Mix } from './kit'
+import { Tone, Txt, type Mix } from './kit'
 
 /** Shared with the page: the second shown now, and whether it is running. */
 export type Reel = { t: number; playing: boolean }
@@ -34,17 +35,24 @@ function Director({ reel, onTick, tones }: Props & { tones: Mix[] }) {
   )
 }
 
-/** A tall block for each year. It gets its colour once she has made it. */
-function Year({ y, mix }: { y: (typeof YEARS)[number]; mix: Mix }) {
+/** A snowy mountain for each year. The rock gets its colour once she has made it to the top. */
+function Year({ y, i, mix }: { y: (typeof YEARS)[number]; i: number; mix: Mix }) {
+  const rz = 1.05, down = 1.3
   return (
     <group position={[y.x, y.top, 0]}>
-      <Tone mix={mix}>
-        <Box a={[y.w - 0.16, 7, 2]} position={[0, -3.6, 0]} rad={0.1} c={y.c} r={0.75} />
-        <Box a={[y.w, 0.26, 2.16]} position={[0, -0.13, 0]} rad={0.11} c="#fff1c4" r={0.75} />
+      <Tone mix={mix}><Mountain rx={y.w / 2} rz={rz} c={y.c} cliff={i === 3} seed={i + 1} />
+        {/* The summit itself, behind her ledge */}
+        {i === 3 && <group position={[1.35, 0.95, -1.75]}><Mountain rx={0.1} slope={0.62} c={y.c} seed={9} /></group>}
       </Tone>
-      <Txt text={y.name} cap={0.72} depth={0.1} bevel={0.02} position={[0, -1.28, 1]} c="#c01f6c" r={0.5} />
+      <Txt text={y.name} cap={0.72} depth={0.34} bevel={0.02} position={[0, -down, rz + SLOPE * down - 0.2]} rotation={[-0.32, 0, 0]} c="#c01f6c" r={0.5} />
     </group>
   )
+}
+/** Pale peaks far behind: x, height of the top, slope. */
+const RANGE: [number, number, number][] = [[-7, 1.6, 0.75], [-2.6, 2.6, 0.7], [1.8, 1.5, 0.8], [5.4, 3.0, 0.7], [9.4, 2.1, 0.8], [13.2, 3.9, 0.65], [17.6, 2.8, 0.75], [22, 3.6, 0.7]]
+const FAR: Mix = { value: 1 }
+function Range() {
+  return <Tone mix={FAR}>{RANGE.map(([x, top, slope], i) => <group key={x} position={[x, top, -9]} scale={1.25}><Mountain rx={0.12} slope={slope} deep={7} seed={i + 20} c="#c3e3f5" snow="#eef7f6" /></group>)}</Tone>
 }
 
 /* Little pieces that fly up when she lands, crumbs when she catches the ledge, and confetti at the end */
@@ -102,8 +110,9 @@ export default function ClipScene(props: Props) {
         <Lightformer intensity={2} position={[-7, 2, 3]} rotation-y={Math.PI / 2} scale={[6, 4, 1]} color="#f0f9ff" />
       </Environment>
       <Sky reel={reel} />
-      {YEARS.map((y, i) => <Year key={y.name} y={y} mix={tones[i]} />)}
-      <Character layout={WIDE} still={false} drive={() => moves(reel.current.t)} />
+      <Range />
+      {YEARS.map((y, i) => <Year key={y.name} y={y} i={i} mix={tones[i]} />)}
+      <Character gym layout={WIDE} still={false} drive={() => moves(reel.current.t)} />
       <Pieces reel={reel} />
     </Canvas>
   )

@@ -10,13 +10,13 @@ const GOLD = '#f0b93a', SILK = '#fff1c4'
 
 const BODY: [number, number][] = [[0.264, -0.06], [0.262, 0], [0.254, 0.1], [0.252, 0.18], [0.272, 0.3], [0.268, 0.44], [0.222, 0.57], [0.128, 0.645]]
 const curve = new THREE.SplineCurve(BODY.map(([x, y]) => new THREE.Vector2(x, y)))
-const outline = curve.getPoints(40)
-const radius = (y: number) => {
-  const i = Math.max(outline.findIndex((p) => p.y >= y), 1), a = outline[i - 1], b = outline[i]
+export const bodyOutline = curve.getPoints(40)
+export const bodyRadius = (y: number) => {
+  const i = Math.max(bodyOutline.findIndex((p) => p.y >= y), 1), a = bodyOutline[i - 1], b = bodyOutline[i]
   return a.x + ((b.x - a.x) * (y - a.y)) / (b.y - a.y)
 }
 /** A point resting on the front of the bodice. */
-export const onAoDai = (x: number, y: number, out = 0.012): V3 => [x, y, 0.82 * Math.sqrt(radius(y) ** 2 - x * x) + out]
+export const onAoDai = (x: number, y: number, out = 0.012): V3 => [x, y, 0.82 * Math.sqrt(bodyRadius(y) ** 2 - x * x) + out]
 
 function blossom(g: CanvasRenderingContext2D, x: number, y: number, r: number, turn: number, squeeze = 1) {
   g.save()
@@ -56,7 +56,7 @@ const bodyCloth = () => cloth(1536, 512, (g) => {
 })
 
 export function AoDaiTop() {
-  const { map, body } = useMemo(() => ({ map: bodyCloth(), body: new THREE.LatheGeometry(outline, 72) }), [])
+  const { map, body } = useMemo(() => ({ map: bodyCloth(), body: new THREE.LatheGeometry(bodyOutline, 72) }), [])
   // The buttoned opening runs from the collar round to her right side.
   const seam = useMemo(() => [[-0.01, 0.635], [-0.06, 0.585], [-0.13, 0.52], [-0.2, 0.42], [-0.24, 0.32]].map(([x, y]) => onAoDai(x, y, 0.004)), [])
   return (
