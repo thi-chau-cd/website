@@ -41,7 +41,6 @@ export type Drive = {
   squash: number
   grabL: V3 | null; grabR: V3 | null // points in the world her hands hold on to
   holdL: number; holdR: number       // how firmly, 0..1
-  say: boolean
 }
 
 const S = Math.sin
@@ -412,7 +411,6 @@ export function Character({ layout, still, drive, gym = false }: { layout: Layou
   /** Puts her exactly where the script says. */
   const follow = ({ pose: p, ...d }: Drive) => {
     const o = root.current!, s = st.current, lift = HIP - p.drop
-    speaking.current = d.say
     o.scale.set(1 / Math.sqrt(d.squash), d.squash, 1 / Math.sqrt(d.squash))
     o.rotation.set(d.pitch, d.yaw, d.roll, 'ZYX')
     // Turn around the hips, not the feet.
@@ -668,7 +666,7 @@ export function Character({ layout, still, drive, gym = false }: { layout: Layou
           <mesh ref={hose} visible={false}><bufferGeometry /><meshStandardMaterial color="#2a7fb8" roughness={0.5} /></mesh>
         </group>
       </group>
-      <BubbleAnchor show={speaking} />
+      {!drive && <BubbleAnchor show={speaking} />}
     </group>
   )
 }

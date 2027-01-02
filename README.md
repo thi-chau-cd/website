@@ -44,9 +44,11 @@ Until the end of 15 February 2027 (the tenth day of Tết) she wears an áo dài
 
 ## The clip
 
-`/clip` is a 19 second 3D clip: 2024 to 2025, 2025 to 2026, then a narrow escape on the way to 2027. The moves are in `components/scene/clipMoves.ts`. With your own domain, add `clip.yourdomain.com` in Netlify the same way as the career subdomain and it opens the clip.
+`/clip` is a 36 second 3D clip with music: 2024 to 2025, 2025 to 2026, then a narrow escape on the way to 2027. The story is in `components/scene/clipMoves.ts`, counted in beats of the music. With your own domain, add `clip.yourdomain.com` in Netlify the same way as the career subdomain and it opens the clip.
 
-`public/clip.mp4` is the same clip as a video. After changing the moves, film it again with `node scripts/render-clip.mjs` (needs ffmpeg, takes a few minutes).
+The music is an original piece, written out note by note in `scripts/make-music.mjs`, so you are free to publish it. `node scripts/make-music.mjs` makes `public/clip.mp3`.
+
+`public/clip.mp4` is the same clip as an upright video for phones. After changing the story, film it again with `node scripts/render-clip.mjs`. Both scripts need ffmpeg, and filming takes a while.
 
 ## Read your messages
 

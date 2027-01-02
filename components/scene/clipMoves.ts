@@ -2,14 +2,18 @@ import * as THREE from 'three'
 import type { Drive, Pose } from './Character'
 import type { V3 } from './kit'
 
-/* The story of the clip as a function of time: same second, same picture. */
+/* The story of the clip as a function of time: same second, same picture.
+   Everything is counted in beats of the music (scripts/make-music.mjs). */
+const BEAT = 60 / 69
+export const LENGTH = 41 * BEAT
 export const YEARS = [
   { name: '2024', x: 0, top: 0, w: 1.8, c: '#4f9fd6', at: 0 },
-  { name: '2025', x: 3.6, top: 0.45, w: 1.8, c: '#eaa93a', at: 2.5 },
-  { name: '2026', x: 7.2, top: 0.9, w: 1.8, c: '#4fb89f', at: 5 },
-  { name: '2027', x: 11.95, top: 1.9, w: 2.7, c: '#9c7be3', at: 16.2 },
+  { name: '2025', x: 3.6, top: 0.45, w: 1.8, c: '#eaa93a', at: 2 * BEAT },
+  { name: '2026', x: 7.2, top: 0.9, w: 1.8, c: '#4fb89f', at: 9.5 * BEAT },
+  { name: '2027', x: 11.95, top: 1.9, w: 2.7, c: '#9c7be3', at: 34.2 * BEAT },
 ]
-export const CATCH = 8.5, LENGTH = 19
+/** When her hand catches the ledge, in the dark. */
+const CATCH = 25.4 * BEAT
 const HIP = 0.6
 const last = YEARS[3], EDGE = last.x - last.w / 2
 /** Where her left and right hands hold the ledge. */
@@ -28,9 +32,6 @@ function at(t: number, keys: Key[]) {
 const mix = (a: V3, b: V3, k: number): V3 => [lerp(a[0], b[0], k), lerp(a[1], b[1], k), lerp(a[2], b[2], k)]
 const bump = (t: number, a: number, b: number) => (t <= a || t >= b ? 0 : Math.sin(((t - a) / (b - a)) * Math.PI))
 
-/* Jumps: take-off and landing time, from, to, height of the arc */
-type Jump = { a: number; b: number; from: [number, number]; to: [number, number]; h: number }
-const stand = (i: number): [number, number] => [YEARS[i].x, YEARS[i].top + HIP]
 /** Hips while she hangs by one hand, swinging like a pendulum. */
 function hang(t: number) {
   const s = Math.max(t - CATCH, 0)
@@ -38,117 +39,172 @@ function hang(t: number) {
   const x = -0.6, y = -1.78
   return { x: GRIP_L[0] + x * Math.cos(a) - y * Math.sin(a), y: GRIP_L[1] + x * Math.sin(a) + y * Math.cos(a), a }
 }
+/* Jumps, in beats: take-off, landing, from, to, height of the arc */
+type Jump = { a: number; b: number; from: [number, number]; to: [number, number]; h: number }
+const stand = (i: number): [number, number] => [YEARS[i].x, YEARS[i].top + HIP]
 const first = hang(CATCH)
 const JUMPS: Jump[] = [
-  { a: 1.7, b: 2.5, from: stand(0), to: stand(1), h: 0.9 },
-  { a: 4.2, b: 5, from: stand(1), to: stand(2), h: 0.9 },
-  { a: 7.3, b: CATCH, from: [YEARS[2].x + 0.45, YEARS[2].top + HIP], to: [first.x, first.y], h: 1.05 },
+  { a: 1.05, b: 2, from: stand(0), to: stand(1), h: 0.9 },
+  { a: 8.5, b: 9.5, from: stand(1), to: stand(2), h: 0.9 },
+  { a: 22.9, b: 25.4, from: [YEARS[2].x + 0.45, YEARS[2].top + HIP], to: [first.x, first.y], h: 1.3 },
 ]
 
-const LINES: [number, number, string][] = [
-  [0.3, 1.4, 'Ready? Jump!'], [2.75, 3.8, '2025, done!'], [5.25, 6.1, '2026, done!'], [6.2, 7.1, 'That one is far…'],
-  [CATCH + 0.35, 10, 'Whoa!!'], [10.1, 11.5, 'One hand still counts!'], [12.2, 13.4, 'Nnngh…'], [16.7, LENGTH, 'Made it! Hello 2027!'],
+/* What her face does, and where she looks. Each entry holds until the next one. */
+type Look = [beat: number, face: Pose['face'], head?: V3]
+const LOOKS: Look[] = [
+  [0, { mouth: 'smile', lookX: 0.6 }],
+  [2, { mouth: 'open', size: 0.2, brow: 0.6, lookX: 0.7 }, [0, 0.1, 0.03]],
+  [3, { mouth: 'grin', brow: 0.4, lookX: 0.3 }, [-0.04, 0, -0.08]],
+  [4, { mouth: 'smile', lookX: 0.8 }, [0, 0.15, 0]],
+  [6, { mouth: 'open', size: 0.15, lookX: 0.8 }, [0, 0.1, 0]],
+  [6.7, { mouth: 'flat', brow: 0.3, lookX: 0.9, lookY: 0.6, open: 0.85 }, [-0.08, 0.06, 0.12]],
+  [8, { mouth: 'flat', brow: -0.4, lookX: 0.8 }],
+  [9.5, { mouth: 'open', size: 0.25, brow: 0.7, lookX: 0.8 }, [0, 0.1, 0.04]],
+  [10.5, { mouth: 'smile', brow: 0.3, lookX: 0.4 }, [-0.03, 0, -0.08]],
+  [11.5, { mouth: 'smile', lookX: 0.9 }, [0, 0.1, 0]],
+  [13, { mouth: 'open', size: 0.55, brow: 1, lookX: 0.6, lookY: -0.7 }, [0.1, 0.08, 0]],
+  [14.5, { mouth: 'open', size: 0.3, brow: 0.8, lookX: 0.9 }, [0.02, 0, 0]],
+  [18.4, { mouth: 'open', size: 0.4, brow: 1, lookX: 0.7, lookY: -1 }, [0.14, 0.14, 0]],
+  [19.2, { mouth: 'flat', brow: 0.6, lookX: -0.7, open: 0.8 }, [0.02, -0.12, 0.05]],
+  [20, { mouth: 'frown', brow: 0.3, open: 0 }, [0.1, 0, 0]],
+  [21.2, { mouth: 'flat', brow: -0.8, lookX: 0.8 }, [-0.02, 0.14, 0]],
+  [22.9, { mouth: 'grin', brow: 0.4, lookX: 0.8 }],
+  [23.9, { mouth: 'open', size: 1, brow: 1, lookX: 0.3, lookY: -0.7 }],
+  [26, { mouth: 'open', size: 0.5, brow: 1, lookX: 0.7, lookY: 1 }],
+  [27.4, { mouth: 'flat', brow: 0.9, lookY: -0.9 }],
+  [28.3, { mouth: 'frown', brow: -0.8, lookX: 0.7, lookY: 0.6 }],
+  [29, { mouth: 'frown', brow: -1, red: 1, open: 0.75 }],
+  [32.2, { mouth: 'open', size: 0.45, brow: 0.6, red: 0.8, open: 0.7 }],
+  [34.2, { mouth: 'open', size: 0.15, lookX: -0.9, red: 0.5 }, [0, -0.2, 0.03]],
+  [35.2, { mouth: 'open', size: 0.15, lookX: 0.9, red: 0.4 }, [0, 0.2, -0.03]],
+  [36.2, { mouth: 'smile', brow: 0.3, open: 0, red: 0.4 }, [0.03, 0, 0.06]],
+  [37.1, { mouth: 'grin', brow: 0.4, lookY: 0.5, red: 0.3 }, [-0.06, 0, -0.04]],
+  [38, { mouth: 'grin', brow: 0.5, red: 0.3 }],
 ]
-export const sayAt = (t: number) => LINES.find(([a, b]) => t >= a && t < b)?.[2] ?? ''
 
 const REST_L: V3 = [0.42, 0.02, 0.1], REST_R: V3 = [-0.42, 0.02, 0.1]
-const flip = ([x, y, z]: V3): V3 => [-x, y, z]
+const UP_L: V3 = [0.6, 0.94, 0.34], UP_R: V3 = [-0.6, 0.94, 0.34], BACK_L: V3 = [0.5, 0.1, -0.3], BACK_R: V3 = [-0.5, 0.1, -0.3]
 const S = Math.sin
 
 export function moves(t: number): Drive {
+  const b = t / BEAT
   const pose: Pose = { l: REST_L, r: REST_R, head: [0, 0, 0], lean: [0, 0, 0], drop: 0, hop: 0, stomp: 0, face: {}, prop: null }
-  const d: Drive = { pose, hips: [0, HIP, 0], yaw: 0.5, pitch: 0, roll: 0, legs: [0, 0], squash: 1, grabL: null, grabR: null, holdL: 0, holdR: 0, say: !!sayAt(t) }
-  if (t % 3.1 < 0.13) pose.face.open = 0
+  const d: Drive = { pose, hips: [0, HIP, 0], yaw: 0.5, pitch: 0, roll: 0, legs: [0, 0], squash: 1, grabL: null, grabR: null, holdL: 0, holdR: 0 }
 
-  if (t < CATCH) {
-    /* On the ground or in the air */
-    const jump = JUMPS.find((j) => t >= j.a && t < j.b)
-    const next = JUMPS.find((j) => t < j.a)
-    const landed = [...JUMPS].reverse().find((j) => t >= j.b)
-    const since = landed ? t - landed.b : 9
+  const i = Math.max(LOOKS.findLastIndex(([k]) => k <= b), 0), ease = smoothstep(b, LOOKS[i][0], LOOKS[i][0] + 0.35)
+  const turn = mix(LOOKS[Math.max(i - 1, 0)][2] ?? [0, 0, 0], LOOKS[i][2] ?? [0, 0, 0], ease)
+  pose.face = { ...LOOKS[i][1] }
+  if (t % 2.9 < 0.13) pose.face.open = 0
+  if (b >= 14.9 && b < 18.4) { // her eyes follow the bugs across and down
+    const f = ((b - 15.1) / 0.7) % 1
+    pose.face.lookX = lerp(-0.9, 0.9, smoothstep(f, 0, 0.5)); pose.face.lookY = -smoothstep(f, 0.5, 1)
+  }
+
+  if (b < 25.4) {
+    /* On a mountain or in the air */
+    const jump = JUMPS.find((j) => b >= j.a && b < j.b)
+    const next = JUMPS.find((j) => b < j.a)
+    const landed = JUMPS.findLast((j) => b >= j.b)
+    const since = landed ? (b - landed.b) * BEAT : 9
     // Before every jump she crouches and swings her arms back.
-    const wind = next ? smoothstep(t, next.a - (next === JUMPS[2] ? 0.75 : 0.5), next.a - 0.12) * (1 - smoothstep(t, next.a - 0.1, next.a)) : 0
-    const cheer = landed ? smoothstep(since, 0.25, 0.5) * (1 - smoothstep(since, 1.0, 1.25)) : 0
+    const wind = next ? smoothstep(b, next.a - (next === JUMPS[2] ? 0.8 : 0.6), next.a - 0.14) * (1 - smoothstep(b, next.a - 0.12, next.a)) : 0
     const thud = landed ? Math.exp(-since * 9) : 0
-    d.yaw = at(t, [[0.9, 0.35], [1.3, 0.95], [2.5, 0.95], [2.9, 0.3], [3.6, 0.3], [3.9, 0.95], [5, 0.95], [5.4, 0.3], [6, 0.3], [6.3, 0.95], [8, 0.95], [CATCH, 0.45]])
+    d.yaw = at(b, [[0.3, 0.5], [0.8, 0.95], [1.9, 0.95], [2, 0.3], [3.9, 0.25], [4.6, 0.85], [5.9, 0.85], [6, 0.35], [7.9, 0.35], [8.2, 0.95], [9.4, 0.95], [9.5, 0.3], [11.4, 0.25], [11.6, 0.85], [12.9, 0.85], [13, 0.3],
+      [14.4, 0.3], [14.5, 0.7], [18.3, 0.7], [18.4, 0.35], [21.9, 0.35], [22.1, 0.95], [23.9, 0.95], [24, 0.4], [25.4, 0.45]])
     if (jump) {
-      const u = (t - jump.a) / (jump.b - jump.a), up = smoothstep(u, 0, 0.25)
+      const u = (b - jump.a) / (jump.b - jump.a), up = smoothstep(u, 0, 0.25), far = jump === JUMPS[2]
       d.hips = [lerp(jump.from[0], jump.to[0], u), lerp(jump.from[1], jump.to[1], u) + 4 * jump.h * u * (1 - u), 0]
       const down = smoothstep(u, 0.7, 1)
-      const far = jump === JUMPS[2]
-      d.legs = far ? [lerp(0.95 * up, 0.2, down) + S(t * 20) * 0.35 * down, lerp(-0.8 * up, -0.2, down) - S(t * 20) * 0.35 * down] : [0.95 * up * (1 - down), -0.75 * up * (1 - down)]
+      const run = far ? S(t * 17) * 0.4 * smoothstep(u, 0.35, 0.6) : 0
+      d.legs = far ? [0.95 * up * (1 - down) + run, -0.8 * up * (1 - down) - run] : [0.95 * up * (1 - down), -0.75 * up * (1 - down)]
       d.pitch = 0.16 * up * (1 - down)
       d.squash = 1 + 0.07 * bump(u, 0, 0.45)
-      const w = far ? S(t * 24) * 0.14 * smoothstep(u, 0.45, 0.7) : 0
-      pose.l = mix([0.5, 0.1, -0.3], [0.72, 0.86 + w, 0.28], up)
-      pose.r = mix([-0.5, 0.1, -0.3], [-0.72, 0.86 - w, 0.28], up)
-      pose.face = far && u > 0.5 ? { mouth: 'open', size: 0.9, brow: 1 } : { mouth: 'grin', brow: 0.5 }
+      const w = far ? S(t * 20) * 0.14 * smoothstep(u, 0.35, 0.55) : 0
+      pose.l = mix(BACK_L, [0.72, 0.86 + w, 0.28], up)
+      pose.r = mix(BACK_R, [-0.72, 0.86 - w, 0.28], up)
       if (far) {
         d.roll = lerp(0, 0.45 + first.a, smoothstep(u, 0.6, 1))
         d.grabL = GRIP_L; d.holdL = smoothstep(u, 0.82, 1)
       }
     } else {
-      const i = landed ? JUMPS.indexOf(landed) + 1 : 0
-      const [x, y] = stand(i)
-      // Two small steps to the very edge before the long jump
-      const step = i === 2 ? smoothstep(t, 6.05, 6.5) : 0
+      const n = landed ? JUMPS.indexOf(landed) + 1 : 0, [x, y] = stand(n)
+      // A few small steps to the very edge, to look down before the long jump
+      const step = n === 2 ? smoothstep(b, 11.7, 12.6) : 0, pace = n === 2 ? S(t * 12) * 0.35 * bump(b, 11.7, 12.6) : 0
       pose.drop = 0.17 * wind + 0.15 * thud
-      d.hips = [x + 0.45 * step, y - pose.drop + Math.abs(S(since * 11)) * 0.1 * cheer, 0]
-      d.legs = [S(t * 14) * 0.35 * bump(t, 6.05, 6.5), -S(t * 14) * 0.35 * bump(t, 6.05, 6.5)]
+      d.hips = [x + 0.45 * step, y - pose.drop, 0]
+      d.legs = [pace, -pace]
       d.squash = 1 - 0.07 * thud - 0.03 * wind
       d.pitch = 0.18 * wind
-      const wave = landed ? 0 : smoothstep(t, 0.1, 0.4) * (1 - smoothstep(t, 0.95, 1.2))
-      pose.l = mix(mix(REST_L, [0.6, 0.94, 0.34], cheer), [0.5, 0.1, -0.3], wind)
-      pose.r = mix(mix(mix(REST_R, [-0.6, 0.94, 0.34], cheer), [-0.55 + S(t * 11) * 0.09, 0.86, 0.36], wave), [-0.5, 0.1, -0.3], wind)
-      pose.face = { ...pose.face, mouth: cheer > 0.3 || wave > 0.3 ? 'grin' : 'smile', brow: 0.4 * cheer }
-      if (i === 2 && t > 6.1) { // sizing up the long gap
-        pose.face = { mouth: 'flat', brow: 1, lookX: 0.8 }
-        pose.head = [0.05, 0.1, S(t * 9) * 0.03]
-        if (wind > 0.3) pose.face = { mouth: 'flat', brow: -0.6, lookX: 0.8 }
-      }
+      // Hand to her chin while she thinks; both hands to her cheeks when she sees the drop
+      const think = smoothstep(b, 6.6, 6.9) * (1 - smoothstep(b, 7.8, 8)), gasp = smoothstep(b, 13, 13.25) * (1 - smoothstep(b, 14.3, 14.5))
+      const fists = smoothstep(b, 21.2, 21.5) * (1 - smoothstep(b, 22, 22.2)), sigh = bump(b, 19.9, 21.2)
+      pose.l = mix(mix(mix(mix(REST_L, [0.16 + S(t * 7) * 0.02, 0.72, 0.64], think), [0.46, 0.82, 0.52], gasp), [0.3, 0.4, 0.46], fists), BACK_L, wind)
+      pose.r = mix(mix(mix(REST_R, [-0.46, 0.82, 0.52], gasp), [-0.3, 0.4, 0.46], fists), BACK_R, wind)
+      pose.lean = [-0.05 * sigh + 0.06 * bump(b, 12.5, 13), 0, 0]
+      pose.head = turn
     }
     return d
   }
 
-  /* Hanging by one hand, then the climb */
-  const h = hang(t)
-  const sec = Math.min(t, 20)
+  /* Hanging by one hand, then the climb. `c` counts seconds since the catch. */
+  const c = t - CATCH, h = hang(t)
   const E = (x: number) => EDGE + x, T = (y: number) => last.top + y
-  const go = smoothstep(t, 11.5, 11.9)
-  const x = at(t, [[11.9, E(-0.66)], [12.6, E(-0.74)], [13.0, E(-0.74)], [13.7, E(-0.56)], [14.3, E(0.1)], [15.5, E(1.05)], [16.2, E(1.35)]])
-  const y = at(t, [[11.9, T(-1.4)], [12.6, T(-0.95)], [13.0, T(-1.2)], [13.7, T(-0.3)], [14.3, T(0.4)], [15.5, T(0.42)], [16.2, T(HIP)]])
-  const arrive = smoothstep(t, 16.3, 16.6)
-  d.hips = [lerp(h.x, x, go), lerp(h.y, y, go) + Math.abs(S((t - 16.5) * 8)) * 0.13 * arrive, 0]
-  d.roll = lerp(0.45 + h.a, at(t, [[11.9, 0.12], [13, 0]]), go) + S(t * 9) * 0.05 * bump(t, 12, 14)
-  d.pitch = at(t, [[13, 0], [13.7, 0.45], [14.3, 1.02], [15.5, 1.02], [16.2, 0]])
-  d.yaw = at(t, [[CATCH, 0.45], [9.2, 0.3], [11.3, 0.3], [11.9, 1.12], [15.5, 1.12], [16.3, 0.15]])
-  const kick = at(t, [[CATCH, 1], [9.6, 0.55], [11.2, 0.35], [11.9, 0.7], [14.2, 0.7], [14.5, 0.3], [15.5, 0.3], [15.9, 0]])
-  const k = S(sec * (t < 11.5 ? 8 : 11)) * 0.75 * kick
-  const tuck = at(t, [[13.2, 0], [13.8, 0.35], [14.4, 0], [15.5, 0], [15.8, 0.75], [16.2, 0]])
+  const go = smoothstep(c, 3, 3.4)
+  const x = at(c, [[3.4, E(-0.66)], [4.1, E(-0.74)], [4.5, E(-0.74)], [5.2, E(-0.56)], [5.8, E(0.1)], [6.9, E(1.05)], [7.5, E(1.35)]])
+  const y = at(c, [[3.4, T(-1.4)], [4.1, T(-0.95)], [4.5, T(-1.2)], [5.2, T(-0.3)], [5.8, T(0.4)], [6.9, T(0.42)], [7.5, T(HIP)]])
+  const cheer = smoothstep(b, 38, 38.3)
+  d.hips = [lerp(h.x, x, go), lerp(h.y, y, go) + Math.abs(S((b - 38) * Math.PI)) * 0.16 * cheer, 0]
+  d.roll = lerp(0.45 + h.a, at(c, [[3.4, 0.12], [4.5, 0]]), go) + S(t * 9) * 0.05 * bump(c, 3.5, 5.5)
+  d.pitch = at(c, [[4.5, 0], [5.2, 0.45], [5.8, 1.02], [6.9, 1.02], [7.5, 0]])
+  d.yaw = at(c, [[0, 0.45], [0.7, 0.3], [2.8, 0.3], [3.4, 1.12], [6.9, 1.12], [7.6, 0.1]])
+  const kick = at(c, [[0, 1], [1.1, 0.55], [2.7, 0.35], [3.4, 0.7], [5.7, 0.7], [6, 0.3], [6.9, 0.3], [7.3, 0]])
+  const k = S(t * (c < 3 ? 8 : 11)) * 0.75 * kick
+  const tuck = at(c, [[4.7, 0], [5.3, 0.35], [5.9, 0], [6.9, 0], [7.2, 0.75], [7.5, 0]])
   d.legs = [k + tuck, -k + tuck * 0.6]
   // Left hand never lets go until she is up. The right one only joins for the climb.
-  const crawl = smoothstep(t, 14.1, 14.4), up = smoothstep(t, 15.5, 15.9)
+  const crawl = smoothstep(c, 5.6, 5.9), up = smoothstep(c, 6.9, 7.3)
   const pace = (side: number): V3 => {
     const a = S(t * 7) * side
     return [d.hips[0] + 0.86 + a * 0.16, last.top + 0.06 + Math.max(0, Math.cos(t * 7) * side) * 0.09, side * -0.3]
   }
   d.grabL = mix(GRIP_L, pace(1), crawl); d.holdL = 1 - up
-  d.grabR = mix(GRIP_R, pace(-1), crawl); d.holdR = smoothstep(t, 11.45, 11.85) * (1 - up)
-  pose.l = mix(REST_L, [0.6, 0.94, 0.34], arrive)
+  d.grabR = mix(GRIP_R, pace(-1), crawl); d.holdR = smoothstep(c, 2.95, 3.35) * (1 - up)
   const flail: V3 = [-0.62 + S(t * 7) * 0.08, 0.5 + S(t * 9) * 0.22, 0.25]
-  pose.r = t < 12 ? flail : mix(REST_R, flip([0.6, 0.94, 0.34]), arrive)
-  pose.head = [-d.pitch * 0.72 + 0.12 * bump(t, 9, 11), 0.15 * bump(t, 9.2, 11.4) - 0.25 * smoothstep(t, 11.7, 12) * (1 - up), -d.roll * 0.45 + S(t * 6) * 0.04 * (1 - arrive)]
-  pose.face = t < 10.1 ? { mouth: 'open', size: 0.95, brow: 1, open: 1, lookY: t > 9.2 ? -0.8 : 0.6 }
-    : t < 11.5 ? { ...pose.face, mouth: 'grin', brow: 1, lookX: 0.5 }
-    : t < 14.2 ? { mouth: 'frown', brow: -1, red: 1, open: S(t * 5) > 0.5 ? 0 : 0.75 }
-    : t < 15.9 ? { mouth: 'open', size: 0.45, brow: 0.6, red: 0.8, open: 0.7 }
-    : { ...pose.face, mouth: 'grin', brow: 0.5, red: 0.3 }
+  pose.l = mix(REST_L, UP_L, cheer)
+  pose.r = c < 3.5 ? flail : mix(REST_R, UP_R, cheer)
+  const climb = [-d.pitch * 0.72 - 0.14 * bump(b, 26, 27.4) + 0.14 * bump(b, 27.3, 28.4), -0.25 * smoothstep(c, 3.2, 3.5) * (1 - up), -d.roll * 0.45 + S(t * 6) * 0.04 * (1 - up)]
+  pose.head = b < 34.2 ? climb as V3 : turn
   return d
 }
 
-/** Where the camera looks, and how much height it shows. */
-export const shot = (t: number) => ({
-  x: at(t, [[1.3, 1.5], [2.7, 3.9], [3.9, 4.4], [5.2, 7.3], [6, 7.9], [6.6, 9.1], [7.3, 9.1], [8.7, 10.1], [11.4, 10.2], [14, 10.9], [16.2, 11.95]]),
-  y: -0.2 + at(t, [[1.3, 1.15], [2, 1.75], [2.8, 1.5], [3.8, 1.55], [4.6, 2.2], [5.4, 1.95], [7.2, 2.1], [7.8, 2.3], [8.9, 1.35], [11.6, 1.45], [14, 2.6], [16.2, 2.95]]),
-  h: 0.35 + at(t, [[1.2, 5.3], [2, 5.9], [2.9, 5.3], [3.8, 5.3], [4.6, 5.9], [5.6, 5.5], [6.6, 6.2], [7.8, 6.2], [9, 4.9], [11.5, 4.6], [14, 4.8], [16.2, 5.2]]),
-})
+/** The screen goes dark when she falls, until we see where she is. */
+export const darkness = (t: number) => { const b = t / BEAT; return b < 25 || b > 26.3 ? 0 : b < 26 ? 1 : 1 - (b - 26) / 0.3 }
+
+/* Three bugs who try it first: they scuttle past her, leap, and drop into the clouds. */
+const HOPS: [number, number, number][] = [[4.9, -0.9, 0.9], [6.75, 1.0, 0.75], [7.75, 1.0, 0.75]]
+export const SPLASH = [0, 1, 2].map((i) => ({ at: (16.95 + i * 0.7) * BEAT, x: 10.2 }))
+export function bugAt(i: number, t: number) {
+  const s = t / BEAT - 14.4 - i * 0.7 // beats since this one appeared
+  const hop = (n: number, u: number, h: number) => HOPS[n].map((v, k) => lerp(v, HOPS[n + 1][k], u) + (k === 1 ? 4 * h * u * (1 - u) : 0)) as V3
+  const on = s > 0 && s < 2.55
+  if (s < 0.6) return { on, p: hop(0, Math.max(s, 0) / 0.6, 0.7), turn: 0 }
+  if (s < 1) return { on, p: hop(1, (s - 0.6) / 0.4, 0.25), turn: 0 }
+  const u = (s - 1) * BEAT, [x, y, z] = HOPS[2]
+  return { on, p: [x + 1.85 * u, y + 3.1 * u - 4.1 * u * u, z] as V3, turn: -Math.max(u - 0.35, 0) * 5 }
+}
+
+/** Where the camera looks, and the least width and height it shows. Every entry is a cut. */
+type Shot = { x: number; y: number; w: number; h: number }
+const wide = (a: number, c: number): Shot => ({ x: (YEARS[a].x + YEARS[c].x) / 2, y: (YEARS[a].top + YEARS[c].top) / 2 + 0.55, w: YEARS[c].x - YEARS[a].x + 2.9, h: 5.4 })
+const close = (n: number, dx = 0, w = 2.05): Shot => ({ x: stand(n)[0] + dx, y: stand(n)[1] + 1.3, w, h: 2.4 })
+const CUTS: [number, (b: number) => Shot][] = [
+  [0, () => wide(0, 1)], [2.25, () => close(1)], [4, () => wide(1, 2)], [6, () => close(1)], [8, () => wide(1, 2)], [9.75, () => close(2)],
+  [11.5, () => wide(2, 3)], [13, (b) => close(2, 0.45, 2.1 - 0.16 * (b - 13))], [14.5, () => wide(2, 3)], [18.4, () => close(2, 0.45)], [22, () => wide(2, 3)],
+  [24, (b) => { const [x, y] = moves(b * BEAT).hips; return { x: x - 0.1, y: y + 1.05, w: 2.4, h: 2.9 } }],
+  [26, (b) => ({ x: lerp(10.75, 11.1, smoothstep(b, 31, 33)), y: lerp(1.35, 2.75, smoothstep(b, 29.5, 32.5)), w: 4.3, h: 4.5 })],
+  [34.4, () => ({ ...close(3, 0, 2.5), h: 2.9 })], [38, (b) => ({ x: last.x, y: last.top + 1.1, w: 4.6 + (b - 38) * 0.25, h: 5 + (b - 38) * 0.25 })],
+]
+export const shot = (t: number) => { const b = t / BEAT; return CUTS.findLast(([k]) => k <= b)![1](b) }
+
+/** Fireworks at the end: time, place */
+export const FIREWORKS = ([[35.5, -1.15, 2.9], [36.3, 1.2, 3.2], [37, -0.5, 3.5], [38, 1.5, 3.2], [38.6, -1.6, 3.6], [39.4, 0.3, 4.1]] as const).map(([b, x, y]) => ({ at: b * BEAT, x: last.x + x, y: last.top + y }))

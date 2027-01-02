@@ -103,7 +103,7 @@ test('the clip plays to the end, and can be paused and played again', async ({ p
   await page.goto('/clip')
   const bar = page.getByLabel('Position in the clip'), at = async () => +(await bar.inputValue())
   // With reduced motion it waits on a still picture; Play starts from the beginning.
-  await expect.poll(at, { timeout: 30_000 }).toBeGreaterThan(9)
+  await expect.poll(at, { timeout: 30_000 }).toBeGreaterThan(20)
   await page.getByRole('button', { name: 'Play', exact: true }).click()
   await expect.poll(at).toBeLessThan(8)
   await expect.poll(at).toBeGreaterThan(0.3)
@@ -111,18 +111,21 @@ test('the clip plays to the end, and can be paused and played again', async ({ p
   const stopped = await at()
   await page.waitForTimeout(600)
   expect(await at()).toBe(stopped)
-  await bar.fill('9.5')
-  await expect(page.locator('#bubble[data-on=true]')).toContainText('Whoa', { timeout: 15_000 })
-  await bar.fill('18.5')
+  // No words over her head, and a dark moment when she falls
+  await expect(page.locator('#bubble')).toHaveCount(0)
+  await bar.fill('22')
+  await expect(page.locator('.dark')).toHaveCSS('opacity', '1')
+  await bar.fill('35')
   await page.getByRole('button', { name: 'Play', exact: true }).click()
   await page.getByRole('button', { name: 'Play again' }).click({ timeout: 20_000 })
-  await expect.poll(at).toBeLessThan(10)
+  await expect.poll(at).toBeLessThan(20)
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
 })
 
 test('clip.<domain> opens the clip, and the video can be downloaded', async ({ request }) => {
   expect(await (await request.get('/', { headers: { host: 'clip.example.com' } })).text()).toContain('Jumping into 2027')
   expect((await request.head('/clip.mp4')).headers()['content-type']).toBe('video/mp4')
+  expect((await request.head('/clip.mp3')).headers()['content-type']).toBe('audio/mpeg')
 })
 
 test('the clip starts by itself when motion is welcome', async ({ browser, baseURL }) => {
@@ -130,4 +133,15 @@ test('the clip starts by itself when motion is welcome', async ({ browser, baseU
   await page.goto('/clip')
   await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible({ timeout: 30_000 })
   await page.close()
+})
+
+test('the music plays along with the clip, and can be muted', async ({ page }) => {
+  await page.goto('/clip')
+  const song = () => page.locator('audio').evaluate((a: HTMLAudioElement) => ({ on: !a.paused, t: a.currentTime }))
+  await page.getByRole('button', { name: 'Play', exact: true }).click({ timeout: 30_000 })
+  await expect.poll(async () => (await song()).t).toBeGreaterThan(0.5)
+  const [{ t }, bar] = [await song(), +(await page.getByLabel('Position in the clip').inputValue())]
+  expect(Math.abs(t - bar)).toBeLessThan(1)
+  await page.getByRole('button', { name: 'Mute' }).click()
+  expect((await song()).on).toBe(false)
 })
